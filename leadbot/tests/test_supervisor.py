@@ -161,3 +161,25 @@ def test_restart_dead_bots():
         await h.sup.shutdown()
 
     run(scenario())
+
+
+def test_migration_adds_new_columns(tmp_path):
+    import sqlite3
+
+    from leadbot.db import Database
+
+    path = tmp_path / "old.sqlite3"
+    conn = sqlite3.connect(path)
+    conn.execute(
+        """CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, bot_token TEXT NOT NULL UNIQUE,
+           bot_username TEXT, knowledge TEXT NOT NULL DEFAULT '', contacts TEXT, greeting TEXT, owner_code TEXT NOT NULL,
+           webhook_url TEXT, privacy_url TEXT, ai_enabled INTEGER NOT NULL DEFAULT 1, ai_monthly_limit INTEGER,
+           status TEXT NOT NULL DEFAULT 'active', status_reason TEXT, paid_until TEXT, monthly_fee INTEGER, notes TEXT,
+           created_at TEXT NOT NULL)"""
+    )
+    conn.execute("INSERT INTO clients (name, bot_token, owner_code, created_at) VALUES ('Старый', 't', '1', 'x')")
+    conn.commit()
+    conn.close()
+    db = Database(str(path))
+    assert db.get_client(1)["explicit_consent"] == 0
+    db.close()

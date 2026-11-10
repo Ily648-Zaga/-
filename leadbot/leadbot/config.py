@@ -70,7 +70,7 @@ class Settings:
     llm_max_tokens: int = 500
 
     ai_per_user_per_day: int = 30
-    ai_per_client_per_month: int = 3000
+    ai_per_client_per_month: int = 1000
     history_turns: int = 8
     knowledge_max_chars: int = 12000
 
@@ -127,7 +127,7 @@ class Settings:
             llm_timeout=_int(env, "LLM_TIMEOUT", 30),
             llm_max_tokens=_int(env, "LLM_MAX_TOKENS", 500),
             ai_per_user_per_day=_int(env, "AI_PER_USER_PER_DAY", 30),
-            ai_per_client_per_month=_int(env, "AI_PER_CLIENT_PER_MONTH", 3000),
+            ai_per_client_per_month=_int(env, "AI_PER_CLIENT_PER_MONTH", 1000),
             history_turns=_int(env, "HISTORY_TURNS", 8),
             knowledge_max_chars=_int(env, "KNOWLEDGE_MAX_CHARS", 12000),
             messages_retention_days=_int(env, "MESSAGES_RETENTION_DAYS", 90),

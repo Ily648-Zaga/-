@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS clients (
     webhook_url      TEXT,
     privacy_url      TEXT,
     ai_enabled       INTEGER NOT NULL DEFAULT 1,
+    explicit_consent INTEGER NOT NULL DEFAULT 0,
     ai_monthly_limit INTEGER,
     status           TEXT    NOT NULL DEFAULT 'active',
     status_reason    TEXT,
@@ -115,7 +116,7 @@ CREATE TABLE IF NOT EXISTS kv (
 
 CLIENT_FIELDS = {
     "name", "bot_token", "bot_username", "knowledge", "contacts", "greeting", "owner_code",
-    "webhook_url", "privacy_url", "ai_enabled", "ai_monthly_limit", "status", "status_reason",
+    "webhook_url", "privacy_url", "ai_enabled", "explicit_consent", "ai_monthly_limit", "status", "status_reason",
     "paid_until", "monthly_fee", "notes",
 }
 LEAD_FIELDS = {"name", "phone", "request", "preferred_time", "status", "delivered", "tg_username", "tg_name"}
@@ -132,6 +133,18 @@ class Database:
             self.conn.execute("PRAGMA journal_mode = WAL")
         self.conn.execute("PRAGMA busy_timeout = 5000")
         self.conn.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Добавляет новые столбцы в базу, созданную старой версией программы."""
+        added = {
+            "clients": {"explicit_consent": "INTEGER NOT NULL DEFAULT 0"},
+        }
+        for table, columns in added.items():
+            existing = {row["name"] for row in self.conn.execute(f"PRAGMA table_info({table})")}
+            for column, ddl in columns.items():
+                if column not in existing:
+                    self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
 
     def close(self) -> None:
         self.conn.close()

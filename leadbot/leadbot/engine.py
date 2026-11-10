@@ -78,9 +78,17 @@ def _str(value: Any, limit: int = 500) -> str | None:
     return s[:limit]
 
 
+_NOT_NAMES = {
+    "да", "нет", "ок", "окей", "ok", "хорошо", "спасибо", "привет", "здравствуйте", "добрый день",
+    "понятно", "ясно", "ага", "угу", "жду", "ладно", "отлично", "супер",
+}
+
+
 def looks_like_name(text: str) -> bool:
     text = text.strip()
     if not text or len(text) > 40 or "?" in text or text.startswith("/"):
+        return False
+    if text.lower().strip(" !.,") in _NOT_NAMES:
         return False
     words = text.split()
     return 1 <= len(words) <= 3 and not any(ch.isdigit() for ch in text)
@@ -143,7 +151,8 @@ class ClientEngine:
             return
         if command == "/cancel" or text == texts.BTN_CANCEL:
             self.db.save_session(self.client_id, chat_id, "idle", self._keep_profile(data))
-            await self.send(chat_id, texts.FORM_CANCELLED, self.main_menu(client))
+            reply = texts.CONSENT_DECLINED if state == "await_consent" else texts.FORM_CANCELLED
+            await self.send(chat_id, reply, self.main_menu(client))
             return
         if command == "/lead" or text == texts.BTN_LEAD:
             await self.start_form(client, chat_id, user, data)
@@ -151,6 +160,13 @@ class ClientEngine:
         if text == texts.BTN_CONTACTS:
             await self.send(chat_id, client.get("contacts") or texts.NO_CONTACTS, self.main_menu(client))
             return
+        if state == "await_consent":
+            if text == texts.BTN_AGREE:
+                await self.accept_consent(client, chat_id, user, data)
+                return
+            data.pop("pending", None)
+            state = "idle"
+            self.db.save_session(self.client_id, chat_id, state, data)
         if command and not state.startswith("form_"):
             # любая другая команда (/help, /menu, опечатки) — просто показываем приветствие и меню
             await self.send_greeting(client, chat_id)
@@ -189,7 +205,7 @@ class ClientEngine:
 
     @staticmethod
     def _keep_profile(data: dict[str, Any]) -> dict[str, Any]:
-        keep = {"name", "phone", "owner_attempts", "owner_locked_until"}
+        keep = {"name", "phone", "consent_at", "owner_attempts", "owner_locked_until"}
         return {k: v for k, v in data.items() if k in keep}
 
     def main_menu(self, client: dict[str, Any]) -> dict:
@@ -261,9 +277,34 @@ class ClientEngine:
         summary = " / ".join(p.strip() for p in parts if p.strip())
         return summary[:500] or None
 
+    # ================================================================ согласие на обработку данных
+
+    @staticmethod
+    def needs_consent(client: dict[str, Any], data: dict[str, Any]) -> bool:
+        return bool(client.get("explicit_consent")) and not data.get("consent_at")
+
+    async def ask_consent(self, client: dict[str, Any], chat_id: int, data: dict[str, Any], pending: dict[str, Any]) -> None:
+        data["pending"] = pending
+        self.db.save_session(self.client_id, chat_id, "await_consent", data)
+        link = f": {client['privacy_url']}" if client.get("privacy_url") else ""
+        kb = reply_keyboard([[texts.BTN_AGREE], [texts.BTN_CANCEL]])
+        await self.send(chat_id, texts.CONSENT_ASK.format(link=link), kb)
+
+    async def accept_consent(self, client: dict[str, Any], chat_id: int, user: dict[str, Any], data: dict[str, Any]) -> None:
+        data["consent_at"] = iso(utcnow())
+        pending = data.pop("pending", None) or {}
+        self.db.save_session(self.client_id, chat_id, "idle", data)
+        if pending.get("kind") == "phone" and pending.get("phone"):
+            await self.capture_phone(client, chat_id, user, data, pending["phone"], pending.get("text") or "")
+        else:
+            await self.start_form(client, chat_id, user, data)
+
     async def capture_phone(
         self, client: dict[str, Any], chat_id: int, user: dict[str, Any], data: dict[str, Any], phone: str, text: str
     ) -> None:
+        if self.needs_consent(client, data):
+            await self.ask_consent(client, chat_id, data, {"kind": "phone", "phone": phone, "text": text[:1000]})
+            return
         fields = {"phone": phone, "name": data.get("name"), "request": self._context_summary(chat_id, text)}
         if text:
             self.db.add_message(self.client_id, chat_id, "user", remove_phones(text) or "[номер телефона]")
@@ -300,8 +341,12 @@ class ClientEngine:
 
     async def start_form(self, client: dict[str, Any], chat_id: int, user: dict[str, Any], data: dict[str, Any]) -> None:
         data = self._keep_profile(data)
+        if self.needs_consent(client, data):
+            await self.ask_consent(client, chat_id, data, {"kind": "form"})
+            return
         data["form"] = {"name": data.get("name"), "phone": data.get("phone")}
-        await self.ask_next(client, chat_id, user, data, intro=self._consent(client))
+        intro = None if client.get("explicit_consent") else self._consent(client)
+        await self.ask_next(client, chat_id, user, data, intro=intro)
 
     def _next_state(self, form: dict[str, Any]) -> str:
         if not form.get("name"):
@@ -349,6 +394,10 @@ class ClientEngine:
         contact: dict[str, Any] | None,
     ) -> None:
         form = data.setdefault("form", {})
+        if text.startswith("/"):
+            # команда посреди формы — повторяем текущий вопрос (выйти можно кнопкой «Отменить»)
+            await self.ask_next(client, chat_id, user, data)
+            return
         if state == "form_name":
             if not text:
                 await self.ask_next(client, chat_id, user, data)

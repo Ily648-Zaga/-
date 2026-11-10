@@ -376,3 +376,51 @@ def test_prompt_contains_safety_rules():
         await h.close()
 
     run(scenario())
+
+
+def test_explicit_consent_before_form_and_phone():
+    async def scenario():
+        h = Harness(llm=DisabledLLM())
+        client_id, engine = await _with_owner(h, explicit_consent=1, privacy_url="https://example.ru/soglasie")
+
+        # номер в сообщении без согласия не сохраняется, пока клиент не нажмёт «Согласен»
+        await engine.handle(message(CUSTOMER_CHAT, "Перезвоните 89001234567"))
+        ask = h.tg.last_to(CLIENT_TOKEN, CUSTOMER_CHAT)
+        assert "согласие" in ask["text"] and "https://example.ru/soglasie" in ask["text"]
+        assert ask["reply_markup"]["keyboard"][0][0]["text"] == texts.BTN_AGREE
+        assert h.db.list_leads(client_id) == []
+
+        await engine.handle(message(CUSTOMER_CHAT, texts.BTN_AGREE))
+        leads = h.db.list_leads(client_id)
+        assert len(leads) == 1 and leads[0]["phone"] == "+79001234567"
+        assert h.db.get_session(client_id, CUSTOMER_CHAT)[1].get("consent_at")
+
+        # второй клиент отказывается — ничего не сохраняется
+        other = CUSTOMER_CHAT + 1
+        await engine.handle(message(other, texts.BTN_LEAD))
+        assert "согласие" in h.tg.last_to(CLIENT_TOKEN, other)["text"]
+        await engine.handle(message(other, texts.BTN_CANCEL))
+        assert h.tg.last_to(CLIENT_TOKEN, other)["text"] == texts.CONSENT_DECLINED
+        assert "pending" not in h.db.get_session(client_id, other)[1]
+
+        # третий соглашается и проходит форму; в форме уже нет повторного уведомления
+        third = CUSTOMER_CHAT + 2
+        await engine.handle(message(third, texts.BTN_LEAD))
+        await engine.handle(message(third, texts.BTN_AGREE))
+        assert h.tg.last_to(CLIENT_TOKEN, third)["text"] == texts.FORM_ASK_NAME
+        await h.close()
+
+    run(scenario())
+
+
+def test_command_inside_form_repeats_question():
+    async def scenario():
+        h = Harness(llm=DisabledLLM())
+        client_id, engine = await _with_owner(h)
+        await engine.handle(message(CUSTOMER_CHAT, texts.BTN_LEAD))
+        await engine.handle(message(CUSTOMER_CHAT, "/menu"))
+        assert h.tg.last_to(CLIENT_TOKEN, CUSTOMER_CHAT)["text"] == texts.FORM_ASK_NAME
+        assert h.db.get_session(client_id, CUSTOMER_CHAT)[1]["form"].get("name") is None
+        await h.close()
+
+    run(scenario())

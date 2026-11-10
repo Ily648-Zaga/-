@@ -1,0 +1,20 @@
+[Unit]
+Description=Lead assistant bots (leadbot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=leadbot
+Group=leadbot
+WorkingDirectory=/opt/leadbot
+ExecStart=/opt/leadbot/.venv/bin/python -m leadbot run
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

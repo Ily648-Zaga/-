@@ -101,6 +101,8 @@ def test_edit_commands():
         await say(h, f"/ai {cid} off")
         assert h.db.get_client(cid)["ai_enabled"] == 0
         await say(h, f"/ai {cid} on")
+        await say(h, f"/consent {cid} on")
+        assert h.db.get_client(cid)["explicit_consent"] == 1
         await say(h, f"/limit {cid} 100")
         assert h.db.get_client(cid)["ai_monthly_limit"] == 100
         assert "https://" in await say(h, f"/webhook {cid} http://insecure")

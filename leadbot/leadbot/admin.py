@@ -55,6 +55,7 @@ HELP = """<b>ИИ-администратор заявок — панель уп�
 /greeting N — приветствие
 /test N вопрос — проверить, как бот ответит
 /ai N on|off — включить/выключить нейросеть
+/consent N on|off — спрашивать явное согласие на обработку данных (кнопка «Согласен»)
 /limit N число|default — лимит ответов ИИ в месяц
 /webhook N адрес|off — отправлять заявки в Google-таблицу/CRM
 /privacy N адрес|off — ссылка на политику обработки данных
@@ -143,6 +144,7 @@ class AdminBot:
             "/greeting": self.cmd_greeting,
             "/test": self.cmd_test,
             "/ai": self.cmd_ai,
+            "/consent": self.cmd_consent,
             "/limit": self.cmd_limit,
             "/webhook": self.cmd_webhook,
             "/privacy": self.cmd_privacy,
@@ -175,7 +177,10 @@ class AdminBot:
         if password and args and secrets.compare_digest(args[0], password):
             self.db.add_admin(chat_id)
             self.db.kv_set(key, "0")
-            await self.bot.set_commands(ADMIN_COMMANDS, chat_id=chat_id)
+            try:
+                await self.bot.set_commands(ADMIN_COMMANDS, chat_id=chat_id)
+            except TelegramError:
+                pass
             await self.reply(chat_id, "✅ Вы вошли как администратор.\n\n" + HELP)
             return
         attempts += 1
@@ -262,7 +267,7 @@ class AdminBot:
             f"ИИ: {'включён' if c['ai_enabled'] else 'выключен'} · ответов в этом месяце: "
             f"{self.db.client_ai_calls(c['id'], month)} из {limit}",
             f"Вебхук: {_e(c.get('webhook_url') or 'нет')}",
-            f"Политика ПДн: {_e(c.get('privacy_url') or 'нет')}",
+            f"Политика ПДн: {_e(c.get('privacy_url') or 'нет')} · явное согласие: {'да' if c.get('explicit_consent') else 'нет'}",
             "",
             f"Заявок за 30 дней: {self.db.count_leads(c['id'], days_ago_iso(30))}",
             f"Владельцев подключено: {len(owners)}" + (" ⚠️ заявки некому получать!" if not owners else ""),
@@ -343,6 +348,21 @@ class AdminBot:
             return
         self.db.update_client(c["id"], ai_enabled=1 if args[1].lower() == "on" else 0)
         await self.reply(chat_id, f"ИИ для «{_e(c['name'])}»: {'включён' if args[1].lower() == 'on' else 'выключен'}.")
+
+    async def cmd_consent(self, chat_id: int, args: list[str], text: str) -> None:
+        c = await self._client_arg(chat_id, args)
+        if not c:
+            return
+        if len(args) < 2 or args[1].lower() not in {"on", "off"}:
+            await self.reply(chat_id, "Используйте: <code>/consent N on</code> или <code>/consent N off</code>")
+            return
+        on = args[1].lower() == "on"
+        self.db.update_client(c["id"], explicit_consent=1 if on else 0)
+        hint = "" if c.get("privacy_url") or not on else f"\nДобавьте ссылку на текст согласия: /privacy {c['id']} https://…"
+        await self.reply(
+            chat_id,
+            f"Явное согласие для «{_e(c['name'])}»: {'включено' if on else 'выключено (только уведомление в форме)'}." + hint,
+        )
 
     async def cmd_limit(self, chat_id: int, args: list[str], text: str) -> None:
         c = await self._client_arg(chat_id, args)

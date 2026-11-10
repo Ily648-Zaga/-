@@ -107,3 +107,8 @@ def test_settings_validation(tmp_path):
     env.write_text('# комментарий\nADMIN_BOT_TOKEN="123:abc"\nexport LLM_PROVIDER=yandex\nEMPTY=\n', encoding="utf-8")
     values = load_env_file(env)
     assert values == {"ADMIN_BOT_TOKEN": "123:abc", "LLM_PROVIDER": "yandex", "EMPTY": ""}
+
+
+def test_short_replies_are_not_names():
+    assert not looks_like_name("Да")
+    assert not looks_like_name("спасибо!")
