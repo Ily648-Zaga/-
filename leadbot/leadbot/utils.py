@@ -131,14 +131,26 @@ def _stems(text: str) -> set[str]:
     return out
 
 
+# частые формулировки вопросов -> слова, которыми это обычно написано в информации о компании
+_SYNONYMS = {
+    ("где", "наход", "адрес", "добра", "доеха", "проех", "метро", "распол"): {"адрес", "метро"},
+    ("во сколько", "часы", "график", "работае", "открыт", "закрыв", "выходн", "до скольк"): {"часы", "работ", "график"},
+    ("телефон", "позвон", "номер", "связат"): {"телеф"},
+}
+
+
 def kb_search(knowledge: str, question: str, limit: int = 3) -> list[str]:
     """Находит строки базы знаний, больше всего похожие на вопрос (грубое совпадение основ слов)."""
     q = _stems(question)
+    low = (question or "").lower()
+    for triggers, extra in _SYNONYMS.items():
+        if any(t in low for t in triggers):
+            q |= extra
     if not q:
         return []
     scored: list[tuple[int, int, str]] = []
     for idx, line in enumerate(l.strip() for l in (knowledge or "").splitlines()):
-        if not line or len(line) < 3:
+        if not line or len(line) < 3 or line.upper().startswith("ДЕМО"):
             continue
         score = len(q & _stems(line))
         if score:

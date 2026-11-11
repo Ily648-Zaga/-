@@ -112,3 +112,9 @@ def test_settings_validation(tmp_path):
 def test_short_replies_are_not_names():
     assert not looks_like_name("Да")
     assert not looks_like_name("спасибо!")
+
+
+def test_kb_search_understands_common_questions():
+    kb = "Адрес: Москва, ул. Ленина, 10 (метро Сокол).\nЧасы работы: Пн-вс 10:00—21:00.\nЧистка — 4500 ₽"
+    assert kb_search(kb, "Где вы находитесь?")[0].startswith("Адрес")
+    assert kb_search(kb, "Во сколько открываетесь?")[0].startswith("Часы")
