@@ -483,6 +483,100 @@ D.ustanovka = { w: 1000, h: 300, svg: () => {
   return s;
 } };
 
+
+// ---------- project evaluation flow ----------
+D.ekspertiza = { w: 1000, h: 455, svg: () => {
+  let s = '';
+  const phase = {
+    src: [C.B, C.BL, 'исходные данные'],
+    sol: [C.A, C.AL, 'проектные решения'],
+    air: [C.W, C.WL, 'связь с атмосферой'],
+    spec: [C.V, C.VL, 'особые системы'],
+    end: [C.P, C.P, 'вывод'],
+  };
+  const steps = [
+    ['src', ['Общие сведения,', 'материалы проекта']],
+    ['src', ['Технология и вредности:', 'что, сколько, где, ПДК']],
+    ['src', ['Здание, климат,', 'категории помещений']],
+    ['sol', ['Принятые системы', 'вентиляции']],
+    ['sol', ['Местные отсосы', 'у всех источников?']],
+    ['sol', ['Расчёт воздухообмена', 'по вредностям']],
+    ['sol', ['Воздухораспределение', 'и воздушный баланс']],
+    ['air', ['Забор и выброс,', 'очистка воздуха']],
+    ['air', ['Рециркуляция:', 'допустима ли?']],
+    ['spec', ['Аварийная, душ,', 'завесы, шлюзы']],
+    ['spec', ['Бытовые помещения,', 'шум и вибрация']],
+    ['end', ['ЗАКЛЮЧЕНИЕ', 'соответствует / нет']],
+  ];
+  const w = 216, h = 96, gap = 42, rowY = [8, 143, 278];
+  const pos = (i) => {
+    const row = Math.floor(i / 4), k = i % 4;
+    const col = row === 1 ? 3 - k : k;
+    return { x: 5 + col * (w + gap), y: rowY[row], row };
+  };
+  steps.forEach(([ph, lines], i) => {
+    const { x, y } = pos(i);
+    const [col, light] = phase[ph];
+    const end = ph === 'end';
+    s += r(x, y, w, h, { fill: light, stroke: col, sw: 2, rx: 12 });
+    s += `<circle cx="${x + 26}" cy="${y + 26}" r="16" fill="${end ? '#fff' : col}"/>`;
+    s += t(x + 26, y + 32, String(i + 1), { size: 15, weight: 'bold', fill: end ? C.P : '#fff', anchor: 'middle' });
+    s += tl(x + 50, y + 34, lines, { size: 15, weight: 'bold', fill: end ? '#fff' : C.T, lh: 21 });
+    if (i < steps.length - 1) {
+      const a = pos(i), b = pos(i + 1);
+      if (a.row === b.row) {
+        const dir = b.x > a.x ? 1 : -1;
+        const x1 = dir > 0 ? a.x + w + 4 : a.x - 4, x2 = dir > 0 ? b.x - 4 : b.x + w + 4;
+        s += ln(x1, a.y + h / 2, x2, a.y + h / 2, { stroke: C.G, sw: 3, m: 'm-gray' });
+      } else {
+        s += ln(a.x + w / 2, a.y + h + 4, b.x + w / 2, b.y - 4, { stroke: C.G, sw: 3, m: 'm-gray' });
+      }
+    }
+  });
+  Object.values(phase).forEach(([col, light, label], i) => {
+    const x = 10 + i * 196;
+    s += r(x, 412, 24, 24, { fill: label === 'вывод' ? C.P : light, stroke: col, sw: 2, rx: 5 }) + t(x + 32, 430, label, { size: 15 });
+  });
+  return s;
+} };
+
+// ---------- structure of the conclusion ----------
+D.zaklyuchenie = { w: 1000, h: 470, svg: () => {
+  let s = '';
+  // sheet
+  s += r(36, 18, 520, 440, { fill: '#E3E9EC', rx: 6 });
+  s += `<path d="M28,10 L500,10 L548,58 L548,448 L28,448 Z" fill="#fff" stroke="#B8C5CC" stroke-width="2"/>`;
+  s += `<path d="M500,10 L500,58 L548,58 Z" fill="#E3E9EC" stroke="#B8C5CC" stroke-width="2"/>`;
+  s += t(288, 48, 'ЭКСПЕРТНОЕ ЗАКЛЮЧЕНИЕ', { size: 18, weight: 'bold', fill: C.P, anchor: 'middle' });
+  s += t(288, 70, 'по проекту вентиляции производственных помещений', { size: 13.5, fill: C.G, anchor: 'middle' });
+  const secs = [
+    [C.B, 'Вводная часть: объект, заказчик, материалы, нормы'],
+    [C.B, 'Санитарная характеристика объекта и вредностей'],
+    [C.A, 'Оценка решений по вентиляции (по схеме П1)'],
+    [C.W, 'Нарушения — каждое со ссылкой на пункт нормы'],
+    [C.Y, 'Требования (предложения) по доработке проекта'],
+    [C.P, 'ВЫВОД: соответствует / не соответствует'],
+    [C.G, 'Дата, должность, Ф. И. О., подпись, печать'],
+  ];
+  secs.forEach(([col, label], i) => {
+    const y = 92 + i * 50;
+    const strong = i === 5;
+    s += r(52, y, 476, 40, { fill: strong ? col : '#F7FAFB', stroke: col, sw: 1.8, rx: 7 });
+    s += `<circle cx="74" cy="${y + 20}" r="12" fill="${strong ? '#fff' : col}"/>` + t(74, y + 25, String(i + 1), { size: 13, weight: 'bold', fill: strong ? col : '#fff', anchor: 'middle' });
+    s += t(96, y + 26, label, { size: 14.5, weight: strong ? 'bold' : 'normal', fill: strong ? '#fff' : C.T });
+  });
+  // good vs bad remark
+  s += t(780, 40, 'Как писать замечание', { size: 19, weight: 'bold', fill: C.P, anchor: 'middle' });
+  s += r(590, 60, 390, 128, { fill: '#FDECEA', stroke: C.R, sw: 2, rx: 12 });
+  s += t(610, 92, '✗  Плохо', { size: 17, weight: 'bold', fill: C.R });
+  s += tl(610, 122, ['«Вентиляция цеха не соответствует', 'санитарным нормам»', '— непонятно, что исправлять'], { size: 15, lh: 21 });
+  s += r(590, 206, 390, 240, { fill: '#EAF6EE', stroke: '#2E8B57', sw: 2, rx: 12 });
+  s += t(610, 238, '✓  Хорошо', { size: 17, weight: 'bold', fill: '#2E8B57' });
+  s += tl(610, 268, ['«Пары растворителя тяжелее воздуха,', 'а удаление предусмотрено только', 'из верхней зоны — нарушение', 'СП 60.13330.2020, п. 7.3.16.', 'Предусмотреть удаление воздуха', 'из нижней зоны (до 0,3 м от пола)»'], { size: 15, lh: 22 });
+  s += t(610, 432, 'факт → пункт нормы → что сделать', { size: 14, weight: 'bold', fill: '#2E8B57' });
+  return s;
+} };
+
 (async () => {
   const outDir = process.argv[2];
   const only = process.argv.slice(3);

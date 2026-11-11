@@ -1,5 +1,7 @@
 // Builds a designed Word version of the ventilation answers from the Markdown file.
-// Usage: node build_docx.js <answers.md> <imgDir> <out.docx>
+// Usage: node build_docx.js <config.json>
+// config: { md, img, out, title, header, start, end?, cover{kicker,title,subtitle,line,small}, tiles[[num,label,colorKey]],
+//           note?{kind,text}, map[{num,topic,idea,anchor}], selfCheck?{from,to} }
 const fs = require('fs');
 const path = require('path');
 const {
@@ -8,7 +10,8 @@ const {
   ExternalHyperlink, InternalHyperlink, Bookmark, LevelFormat, TableLayoutType, VerticalAlign, HeightRule,
 } = require('docx');
 
-const [mdPath, imgDir, outPath] = process.argv.slice(2);
+const CFG = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const mdPath = CFG.md, imgDir = CFG.img, outPath = process.argv[3] || CFG.out;
 const md = fs.readFileSync(mdPath, 'utf8');
 
 // ---------- design tokens ----------
@@ -109,7 +112,7 @@ const CALLOUT = {
   tip: { fill: COL.GRL, bar: COL.GR, title: '💡  ЗАПОМИНАЛКА', tc: COL.GR },
   trap: { fill: COL.VL, bar: COL.V, title: '🎯  ПОДВОХ НА ЭКЗАМЕНЕ', tc: '5A4BD6' },
   formula: { fill: 'F2F7F9', bar: COL.A, title: null },
-  info: { fill: COL.GL, bar: COL.G, title: null },
+  info: { fill: COL.GL, bar: COL.G, title: null, tc: COL.G },
 };
 function card(kind, lines, opts = {}) {
   const k = CALLOUT[kind];
@@ -218,20 +221,6 @@ function banner(left, title, anchor, opts = {}) {
 }
 
 // ---------- cover & map ----------
-const KEY = {
-  55: ['Основы вентиляции', 'санитарно-техническая мера: удаляет и разбавляет вредности, но не устраняет источник'],
-  56: ['Механическая вентиляция, её элементы', 'воздух забираем чистым, обрабатываем, выбрасываем очищенным'],
-  57: ['Местная вентиляция', 'ловим вредность у источника: чем полнее укрытие, тем эффективнее'],
-  58: ['Общеобменная вентиляция, рециркуляция', 'разбавляем до ПДК; удаляем оттуда, куда вредность стремится сама'],
-  59: ['Естественная вентиляция', 'движущие силы — тепловой и ветровой напор'],
-  60: ['Аэрация, шахты, дефлекторы', 'управляемая естественная вентиляция горячих цехов: летом — низом, зимой — верхом'],
-  61: ['Надзор и вентиляционная служба', 'предприятие эксплуатирует, Роспотребнадзор контролирует'],
-  63: ['Борьба с влагой', 'греем приток и не даём образоваться конденсату'],
-  64: ['Пары и газы, аварийная вентиляция', 'главное — местные отсосы; лёгкое удаляем сверху, тяжёлое снизу'],
-  65: ['Пыль и очистка воздуха', 'аспирация + приток сверху вниз + пылеуловители'],
-  66: ['Цеха без вредностей, бытовые помещения', 'норма воздуха на человека; в бытовых — от чистого к грязному'],
-};
-
 function cover() {
   const out = [];
   const band = new Table({
@@ -240,18 +229,19 @@ function cover() {
       width: { size: CW, type: WidthType.DXA }, shading: shade(COL.P), margins: { top: 420, bottom: 420, left: 480, right: 400 },
       borders: { top: NONE, bottom: NONE, left: NONE, right: NONE },
       children: [
-        new Paragraph({ spacing: { after: 160 }, children: textRuns('ГИГИЕНА ТРУДА  ·  6 КУРС МПФ  ·  11 СЕМЕСТР', { bold: true, color: '9FD3E0', size: 18, characterSpacing: 30 }) }),
-        new Paragraph({ spacing: { after: 0, line: 240 }, children: textRuns('Вентиляция', { bold: true, color: 'FFFFFF', size: 76 }) }),
-        new Paragraph({ spacing: { after: 220 }, children: textRuns('производственных помещений', { color: 'FFFFFF', size: 38 }) }),
-        new Paragraph({ spacing: { after: 80 }, children: textRuns('Ответы на экзаменационные вопросы № 55–66', { bold: true, color: 'D6EEF5', size: 26 }) }),
-        new Paragraph({ spacing: { after: 0 }, children: textRuns('ОмГМУ · кафедра гигиены труда и профпатологии · зимняя сессия 2026/27', { color: '9FD3E0', size: 18 }) }),
+        new Paragraph({ spacing: { after: 160 }, children: textRuns(CFG.cover.kicker, { bold: true, color: '9FD3E0', size: 18, characterSpacing: 30 }) }),
+        new Paragraph({ spacing: { after: 0, line: 240 }, children: textRuns(CFG.cover.title, { bold: true, color: 'FFFFFF', size: CFG.cover.titleSize || 76 }) }),
+        new Paragraph({ spacing: { after: 220 }, children: textRuns(CFG.cover.subtitle, { color: 'FFFFFF', size: 38 }) }),
+        new Paragraph({ spacing: { after: 80 }, children: textRuns(CFG.cover.line, { bold: true, color: 'D6EEF5', size: 26 }) }),
+        new Paragraph({ spacing: { after: 0 }, children: textRuns(CFG.cover.small, { color: '9FD3E0', size: 18 }) }),
       ],
     })] })],
   });
   out.push(band);
   out.push(...image('cover.png', null));
   // stat tiles
-  const tiles = [['11', 'вопросов', COL.P, COL.PL], ['11', 'схем', COL.A, COL.AL], ['22', 'запоминалки и подвоха', COL.GR, COL.GRL], ['25', 'вопросов самопроверки', COL.V, COL.VL]];
+  const tilePal = { P: [COL.P, COL.PL], A: [COL.A, COL.AL], GR: [COL.GR, COL.GRL], V: [COL.V, COL.VL] };
+  const tiles = CFG.tiles.map(([num, label, key]) => [num, label, ...tilePal[key]]);
   const tw = [2410, 2409, 2410, 2409];
   const white = { style: BorderStyle.SINGLE, size: 36, color: 'FFFFFF' };
   out.push(new Table({
@@ -285,7 +275,7 @@ function cover() {
     ] })),
   }));
   out.push(spacer(160));
-  out.push(...card('note', ['В официальном списке **нет вопроса № 62** (после 61-го сразу идёт 63-й). Уточни на кафедре, не пропущен ли он при печати.']));
+  if (CFG.note) out.push(...card(CFG.note.kind, [CFG.note.text], CFG.note.kind === 'info' ? { title: CFG.note.title || null, run: { size: 21 } } : {}));
   return out;
 }
 
@@ -313,29 +303,22 @@ function mapPage() {
     'Прочитай вопрос целиком один раз, внимательно разглядывая схемы.',
     'Закрой текст и перескажи ответ вслух по пяти шагам выше.',
     'Проверь себя по карточкам «Подвох» и по вопросам в конце файла (ответы — на отдельной странице).',
-    'Напиши в чат «опроси по 55–66»: я задам вопросы и найду слабые места. Повтор — через 1, 3 и 7 дней.',
+    CFG.askLine || 'Напиши в чат «опроси меня»: я задам вопросы и найду слабые места. Повтор — через 1, 3 и 7 дней.',
   ].forEach((s) => out.push(numbered(s, 900)));
   out.push(spacer(160));
   out.push(para('Карта темы', { run: { bold: true, color: COL.P, size: 26 }, spacing: { before: 120, after: 100 } }));
-  const mw = [700, 3500, CW - 4200];
+  const mw = [760, 3500, CW - 4260];
   const gb = { style: BorderStyle.SINGLE, size: 4, color: COL.GRID };
   const borders = { top: gb, bottom: gb, left: gb, right: gb };
   const head = ['№', 'Тема (нажми, чтобы перейти)', 'Главная мысль'];
   const rows = [new TableRow({ tableHeader: true, children: head.map((h, k) => new TableCell({ width: { size: mw[k], type: WidthType.DXA }, shading: shade(COL.P), margins: { top: 70, bottom: 70, left: 110, right: 110 }, borders, children: [new Paragraph({ spacing: { after: 0 }, children: textRuns(h, { bold: true, color: 'FFFFFF', size: 19 }) })] })) })];
-  Object.entries(KEY).forEach(([num, [topic, idea]], i) => {
+  CFG.map.forEach(({ num, topic, idea, anchor }, i) => {
     const fill = i % 2 ? COL.ZEBRA : 'FFFFFF';
+    const isIcon = /\p{Extended_Pictographic}/u.test(num);
     rows.push(new TableRow({ cantSplit: true, children: [
-      new TableCell({ width: { size: mw[0], type: WidthType.DXA }, shading: shade(fill), margins: { top: 60, bottom: 60, left: 110, right: 110 }, borders, verticalAlign: VerticalAlign.CENTER, children: [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0 }, children: textRuns(num, { bold: true, color: COL.P, size: 22 }) })] }),
-      new TableCell({ width: { size: mw[1], type: WidthType.DXA }, shading: shade(fill), margins: { top: 60, bottom: 60, left: 110, right: 110 }, borders, verticalAlign: VerticalAlign.CENTER, children: [new Paragraph({ spacing: { after: 0 }, children: [new InternalHyperlink({ anchor: 'q' + num, children: textRuns(topic, { color: COL.LINK, underline: {}, size: 20, bold: true }) })] })] }),
+      new TableCell({ width: { size: mw[0], type: WidthType.DXA }, shading: shade(fill), margins: { top: 60, bottom: 60, left: 80, right: 80 }, borders, verticalAlign: VerticalAlign.CENTER, children: [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0 }, children: textRuns(num, isIcon ? { size: 22 } : { bold: true, color: COL.P, size: 22 }) })] }),
+      new TableCell({ width: { size: mw[1], type: WidthType.DXA }, shading: shade(fill), margins: { top: 60, bottom: 60, left: 110, right: 110 }, borders, verticalAlign: VerticalAlign.CENTER, children: [new Paragraph({ spacing: { after: 0 }, children: [new InternalHyperlink({ anchor: 'q' + anchor, children: textRuns(topic, { color: COL.LINK, underline: {}, size: 20, bold: true }) })] })] }),
       new TableCell({ width: { size: mw[2], type: WidthType.DXA }, shading: shade(fill), margins: { top: 60, bottom: 60, left: 110, right: 110 }, borders, verticalAlign: VerticalAlign.CENTER, children: [new Paragraph({ spacing: { after: 0 }, children: textRuns(idea, { size: 19 }) })] }),
-    ] }));
-  });
-  [['🔢', 'Шпаргалка цифр', 'все цифры блока в одной таблице', 'cifry'], ['❓', 'Проверь себя', '25 вопросов, ответы — на отдельной странице', 'samoproverka']].forEach(([ic, topic, idea, a], i) => {
-    const fill = (i + 1) % 2 ? COL.ZEBRA : 'FFFFFF';
-    rows.push(new TableRow({ cantSplit: true, children: [
-      new TableCell({ width: { size: mw[0], type: WidthType.DXA }, shading: shade(fill), margins: { top: 60, bottom: 60, left: 110, right: 110 }, borders, children: [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0 }, children: textRuns(ic, { size: 22 }) })] }),
-      new TableCell({ width: { size: mw[1], type: WidthType.DXA }, shading: shade(fill), margins: { top: 60, bottom: 60, left: 110, right: 110 }, borders, children: [new Paragraph({ spacing: { after: 0 }, children: [new InternalHyperlink({ anchor: 'q' + a, children: textRuns(topic, { color: COL.LINK, underline: {}, size: 20, bold: true }) })] })] }),
-      new TableCell({ width: { size: mw[2], type: WidthType.DXA }, shading: shade(fill), margins: { top: 60, bottom: 60, left: 110, right: 110 }, borders, children: [new Paragraph({ spacing: { after: 0 }, children: textRuns(idea, { size: 19 }) })] }),
     ] }));
   });
   out.push(new Table({ width: { size: CW, type: WidthType.DXA }, columnWidths: mw, layout: TableLayoutType.FIXED, rows }));
@@ -345,7 +328,8 @@ function mapPage() {
 // ---------- body parser ----------
 function body() {
   const lines = md.split('\n');
-  let i = lines.indexOf('<a id="55"></a>');
+  let i = lines.indexOf(`<a id="${CFG.start}"></a>`);
+  if (i < 0) throw new Error('start anchor not found: ' + CFG.start);
   const out = [];
   let anchor = null;
   let numInstance = 0;
@@ -354,11 +338,11 @@ function body() {
     const line = lines[i];
     const t = line.trim();
     let m;
-    if ((m = t.match(/^<a id="([^"]+)"><\/a>$/))) { anchor = 'q' + m[1]; i++; continue; }
+    if ((m = t.match(/^<a id="([^"]+)"><\/a>$/))) { if (CFG.end && m[1] === CFG.end) break; anchor = 'q' + m[1]; i++; continue; }
     if (t === '' || t === '---') { i++; continue; }
     if (line.startsWith('## ')) {
       const h = line.slice(3).trim();
-      if ((m = h.match(/^(\d+)\.\s+(.*)$/))) out.push(...banner(m[1], m[2], anchor, { label: 'ВОПРОС' }));
+      if ((m = h.match(/^(П?\d+)\.\s+(.*)$/))) out.push(...banner(m[1], m[2], anchor, { label: 'ВОПРОС' }));
       else if (h.startsWith('❓')) { i = selfCheck(lines, i + 1, out, anchor); anchor = null; continue; }
       else { const ic = h.split(' ')[0]; out.push(...banner(ic, h.slice(ic.length).trim(), anchor)); }
       anchor = null; i++; continue;
@@ -404,9 +388,7 @@ function body() {
   return out;
 }
 
-function selfCheck(lines, i, out, anchor) {
-  out.push(...banner('❓', 'Проверь себя: 25 вопросов', anchor));
-  out.push(...card('info', ['Ответь на каждый вопрос **вслух**, не подглядывая. Отметь: ☐ → ☑, если ответил уверенно. Ответы — на следующей странице. Вопросы с пустым квадратиком повтори завтра.'], { run: { size: 21 } }));
+function parseQA(lines, i) {
   const qa = [];
   while (i < lines.length && lines[i].trim() !== '---') {
     const t = lines[i].trim();
@@ -415,6 +397,16 @@ function selfCheck(lines, i, out, anchor) {
     else if ((m = t.match(/^<details><summary>Ответ<\/summary>(.*)<\/details>$/))) qa[qa.length - 1].a = m[1];
     i++;
   }
+  return { qa, i };
+}
+function selfCheck(lines, i, out, anchor) {
+  const parsed = parseQA(lines, i);
+  renderSelfCheck(parsed.qa, out, anchor);
+  return parsed.i;
+}
+function renderSelfCheck(qa, out, anchor) {
+  out.push(...banner('❓', `Проверь себя: ${qa.length} вопросов`, anchor));
+  out.push(...card('info', ['Ответь на каждый вопрос **вслух**, не подглядывая. Отметь: ☐ → ☑, если ответил уверенно. Ответы — на следующей странице. Вопросы с пустым квадратиком повтори завтра.'], { run: { size: 21 } }));
   for (const { n, q } of qa) {
     out.push(new Paragraph({
       spacing: { after: 120, line: 268 }, indent: { left: 640, hanging: 640 }, keepLines: true,
@@ -428,14 +420,23 @@ function selfCheck(lines, i, out, anchor) {
       children: [...textRuns(n + '. ', { bold: true, color: COL.A, size: 20 }), ...runs(a, { size: 20 })],
     }));
   }
-  return i;
+}
+function standaloneSelfCheck() {
+  if (!CFG.selfCheck) return [];
+  const lines = md.split('\n');
+  const start = lines.findIndex((l) => l.startsWith('## ❓'));
+  const { qa } = parseQA(lines, start + 1);
+  const pick = qa.filter((x) => +x.n >= CFG.selfCheck.from && +x.n <= CFG.selfCheck.to).map((x, k) => ({ ...x, n: String(k + 1) }));
+  const out = [];
+  renderSelfCheck(pick, out, 'qsamoproverka');
+  return out;
 }
 
 // ---------- document ----------
 const header = new Header({ children: [new Paragraph({
   alignment: AlignmentType.RIGHT, spacing: { after: 0 },
   border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: 'D9E4EA', space: 4 } },
-  children: [...textRuns('ГИГИЕНА ТРУДА', { bold: true, color: COL.A, size: 15, characterSpacing: 20 }), ...textRuns('   ·   Вентиляция   ·   вопросы 55–66', { color: '8A9AA5', size: 15 })],
+  children: [...textRuns('ГИГИЕНА ТРУДА', { bold: true, color: COL.A, size: 15, characterSpacing: 20 }), ...textRuns('   ·   ' + CFG.header, { color: '8A9AA5', size: 15 })],
 })] });
 const footer = new Footer({ children: [new Paragraph({
   alignment: AlignmentType.CENTER,
@@ -444,8 +445,7 @@ const footer = new Footer({ children: [new Paragraph({
 const empty = () => new Paragraph({ children: [] });
 
 const doc = new Document({
-  creator: 'Подготовка к сессии', title: 'Гигиена труда. Вентиляция: ответы на вопросы 55–66',
-  description: 'Ответы на экзаменационные вопросы 55–66 по гигиене труда (вентиляция)',
+  creator: 'Подготовка к сессии', title: CFG.title, description: CFG.title,
   styles: {
     default: {
       document: { run: { font: FONT, size: 22, color: COL.T }, paragraph: { spacing: { after: 120, line: 276 } } },
@@ -466,7 +466,7 @@ const doc = new Document({
     properties: { titlePage: true, page: { size: { width: 11906, height: 16838 }, margin: { top: 1080, right: 1134, bottom: 1000, left: 1134, header: 520, footer: 480 } } },
     headers: { default: header, first: new Header({ children: [empty()] }) },
     footers: { default: footer, first: new Footer({ children: [empty()] }) },
-    children: [...cover(), ...mapPage(), ...body()],
+    children: [...cover(), ...mapPage(), ...body(), ...standaloneSelfCheck()],
   }],
 });
 

@@ -9,7 +9,11 @@
 | `fix_docx.py` | постобработка .docx: уникальные id закладок и явный межстрочный интервал |
 
 ```bash
-node tools/diagrams_ventilyaciya.js "Гигиена_труда/img"
-node tools/build_docx.js "Гигиена_труда/Ответы_55-66_Вентиляция.md" "Гигиена_труда/img" /tmp/out.docx
-python3 tools/fix_docx.py /tmp/out.docx "Гигиена_труда/Ответы_55-66_Вентиляция.docx"
+# схемы
+NODE_PATH=/opt/node-tools/node_modules node tools/diagrams_ventilyaciya.js "Гигиена_труда/img"
+# Word по конфигу (+ PDF через LibreOffice)
+tools/build.sh tools/configs/ventilyaciya_full.json
+tools/build.sh tools/configs/ventilyaciya_P1-P8.json --pdf
 ```
+
+Конфиг задаёт: исходный Markdown, обложку, плитки, карту темы, диапазон разделов (`start` / `end`) и, при необходимости, вопросы самопроверки (`selfCheck`).
