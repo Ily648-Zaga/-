@@ -322,6 +322,20 @@ function mapPage() {
     ] }));
   });
   out.push(new Table({ width: { size: CW, type: WidthType.DXA }, columnWidths: mw, layout: TableLayoutType.FIXED, rows }));
+  if (CFG.crossMap) {
+    out.push(spacer(160));
+    out.push(para(CFG.crossMap.title, { run: { bold: true, color: COL.P, size: 26 }, spacing: { before: 200, after: 100 }, keepNext: true }));
+    const cw2 = [CW - 2600, 2600];
+    const crow = (cells, head, i) => new TableRow({ cantSplit: true, tableHeader: head, children: cells.map((c, k) => new TableCell({
+      width: { size: cw2[k], type: WidthType.DXA }, shading: shade(head ? COL.P : (i % 2 ? COL.ZEBRA : 'FFFFFF')),
+      margins: { top: 60, bottom: 60, left: 110, right: 110 }, borders, verticalAlign: VerticalAlign.CENTER,
+      children: [new Paragraph({ spacing: { after: 0 }, children: head ? textRuns(c, { bold: true, color: 'FFFFFF', size: 19 })
+        : (k === 1 ? [new InternalHyperlink({ anchor: 'q' + c.anchor, children: textRuns(c.label, { color: COL.LINK, underline: {}, size: 20, bold: true }) })] : textRuns(c, { size: 19 })) })],
+    })) });
+    const crows = [crow(CFG.crossMap.head, true, 0)];
+    CFG.crossMap.rows.forEach((r, i) => crows.push(crow([r.q, { anchor: r.anchor, label: r.where }], false, i)));
+    out.push(new Table({ width: { size: CW, type: WidthType.DXA }, columnWidths: cw2, layout: TableLayoutType.FIXED, rows: crows }));
+  }
   return out;
 }
 
