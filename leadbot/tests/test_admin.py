@@ -175,3 +175,23 @@ def test_unknown_command_and_help():
         await h.close()
 
     run(scenario())
+
+
+def test_demo_command_creates_ready_demo_bot():
+    async def scenario():
+        h = Harness()
+        listing = await say(h, "/demo")
+        assert "Демо-боты" in listing and "1." in listing and "Улыбка+" in listing
+        assert "Демо-боты" in await say(h, "/demo 999")  # неверный номер — снова список
+        number = [line for line in listing.splitlines() if "Улыбка+" in line][0].split(".")[0]
+        assert "Пришлите токен" in await say(h, f"/demo {number}")
+        reply = await say(h, CLIENT_TOKEN)
+        assert "Демо-бот" in reply and "https://t.me/ulybka_bot" in reply
+        client = h.db.list_clients()[0]
+        assert "(демо)" in client["name"] and "Профессиональная гигиена" in client["knowledge"]
+        assert client["contacts"] and "Адрес" in client["contacts"]
+        assert h.db.is_owner(client["id"], ADMIN_CHAT)
+        assert h.sup.is_running(client["id"])
+        await h.sup.shutdown()
+
+    run(scenario())

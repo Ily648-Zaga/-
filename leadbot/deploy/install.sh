@@ -37,7 +37,7 @@ mkdir -p "$APP_DIR"
 say "Копирую программу…"
 if [ "$SRC_DIR" != "$APP_DIR" ]; then
     # код заменяем целиком, настройки (.env), база (data) и копии (backups) не трогаются
-    rm -rf "$APP_DIR/leadbot" "$APP_DIR/deploy" "$APP_DIR/docs" "$APP_DIR/examples"
+    rm -rf "$APP_DIR/leadbot" "$APP_DIR/deploy" "$APP_DIR/docs" "$APP_DIR/examples" "$APP_DIR/sales"
     tar -C "$SRC_DIR" \
         --exclude='./.env' --exclude='./data' --exclude='./backups' --exclude='./.venv' \
         --exclude='__pycache__' --exclude='.pytest_cache' --exclude='./tests' \

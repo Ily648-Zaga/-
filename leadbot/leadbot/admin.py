@@ -7,6 +7,7 @@ import logging
 import re
 import secrets
 from datetime import date, timedelta
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from .config import Settings
@@ -33,8 +34,12 @@ log = logging.getLogger(__name__)
 TOKEN_RE = re.compile(r"^\d{5,}:[A-Za-z0-9_-]{30,}$")
 LOGIN_MAX_ATTEMPTS = 5
 
+APP_ROOT = Path(__file__).resolve().parents[1]
+DEMO_DIRS = [APP_ROOT / "examples", APP_ROOT / "sales" / "demo"]
+
 ADMIN_COMMANDS = [
     ("new", "Подключить нового клиента"),
+    ("demo", "Демо-бот для показа клиентам"),
     ("clients", "Список клиентов"),
     ("stats", "Общая статистика и доход"),
     ("help", "Все команды"),
@@ -45,6 +50,7 @@ HELP = """<b>ИИ-администратор заявок — панель уп�
 
 <b>Клиенты</b>
 /new — подключить нового клиента (пошагово)
+/demo — демо-бот для продаж: готовая информация, заявки приходят вам
 /clients — список клиентов
 /client N — карточка клиента N
 /stats — общая статистика и доход в месяц
@@ -83,6 +89,30 @@ def _decode_text_file(raw: bytes) -> str:
         except UnicodeDecodeError:
             continue
     return raw.decode("utf-8", errors="replace")
+
+
+def list_demos() -> list[Path]:
+    files: list[Path] = []
+    for folder in DEMO_DIRS:
+        if folder.is_dir():
+            files += sorted(folder.glob("*.txt"))
+    return files
+
+
+def demo_title(path: Path) -> str:
+    """Название компании из первой содержательной строки демо-файла."""
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.upper().startswith("ДЕМО"):
+            continue
+        return line.split(" — ")[0].strip().rstrip(".")[:80]
+    return path.stem
+
+
+def demo_contacts(knowledge: str) -> str | None:
+    keys = ("адрес", "телефон", "часы работы", "сайт")
+    lines = [l.strip() for l in knowledge.splitlines() if l.strip().lower().startswith(keys)]
+    return "\n".join(lines[:5]) or None
 
 
 class AdminBot:
@@ -136,6 +166,7 @@ class AdminBot:
             "/start": self.cmd_help,
             "/help": self.cmd_help,
             "/new": self.cmd_new,
+            "/demo": self.cmd_demo,
             "/clients": self.cmd_clients,
             "/client": self.cmd_client,
             "/stats": self.cmd_stats,
@@ -223,6 +254,59 @@ class AdminBot:
             "<b>Новый клиент. Шаг 1 из 5.</b>\nНапишите название компании (как его увидят покупатели), "
             "например: <i>Стоматология «Улыбка»</i>.\n\n/cancel — отменить",
         )
+
+    async def cmd_demo(self, chat_id: int, args: list[str], text: str) -> None:
+        demos = list_demos()
+        if not demos:
+            await self.reply(chat_id, "Демо-файлы не найдены в папках examples и sales/demo.")
+            return
+        if not args or not args[0].isdigit() or not 1 <= int(args[0]) <= len(demos):
+            lines = ["<b>Демо-боты для показа клиентам</b>", "Выберите информацию, с которой создать бота:", ""]
+            for i, path in enumerate(demos, 1):
+                where = "пример" if path.parent.name == "examples" else "компания из списка"
+                lines.append(f"{i}. {_e(demo_title(path))} <i>({where})</i>")
+            lines += ["", "Отправьте, например, <code>/demo 1</code>. Понадобится токен нового бота от @BotFather."]
+            await self.reply(chat_id, "\n".join(lines))
+            return
+        path = demos[int(args[0]) - 1]
+        self.db.save_admin_session(chat_id, "demo_token", {"demo_file": str(path)})
+        await self.reply(
+            chat_id,
+            f"Демо «{_e(demo_title(path))}». Пришлите токен бота, которого вы создали для показа "
+            "(@BotFather → /newbot). /cancel — отменить.",
+        )
+
+    async def _create_demo(self, chat_id: int, data: dict[str, Any], token: str, username: str | None) -> None:
+        path = Path(data["demo_file"])
+        knowledge = path.read_text(encoding="utf-8")
+        title = demo_title(path)
+        name = title if "демо" in title.lower() else f"{title} (демо)"
+        client_id = self.db.create_client(
+            name=name,
+            bot_token=token,
+            bot_username=username,
+            knowledge=knowledge,
+            contacts=demo_contacts(knowledge),
+            owner_code=new_code(),
+            paid_until=(local_today(self.settings.timezone) + timedelta(days=3650)).isoformat(),
+        )
+        self.db.update_client(client_id, notes="демо")
+        self.db.add_owner(client_id, chat_id, "администратор")
+        self.db.save_admin_session(chat_id, "idle", {})
+        error = await self.sup.start_client(client_id)
+        lines = [
+            f"🎉 <b>Демо-бот №{client_id} «{_e(name)}» готов.</b>",
+            "",
+            f"1. Откройте @{_e(username)} и нажмите «Запустить» — иначе бот не сможет присылать вам заявки.",
+            "2. Напишите ему как клиент: «Сколько стоит…?», потом нажмите «Оставить заявку».",
+            "3. Заявка придёт вам в этот демо-бот. Ссылку на него можно давать компаниям: "
+            f"https://t.me/{_e(username)}",
+            "",
+            f"Проверить ответы: <code>/test {client_id} ваш вопрос</code>",
+        ]
+        if error:
+            lines.append(f"⚠️ Бот не запустился: {_e(error)}")
+        await self.reply(chat_id, "\n".join(lines))
 
     async def cmd_clients(self, chat_id: int, args: list[str], text: str) -> None:
         clients = self.db.list_clients()
@@ -547,7 +631,7 @@ class AdminBot:
                 "Как получить: откройте @BotFather → /newbot → придумайте имя (например, «Улыбка — запись») и "
                 "адрес, оканчивающийся на bot → BotFather пришлёт токен вида <code>123456789:AA…</code>.",
             )
-        elif state in {"new_token", "edit_token"}:
+        elif state in {"new_token", "edit_token", "demo_token"}:
             token = text.strip()
             if not TOKEN_RE.match(token):
                 await self.reply(chat_id, "Это не похоже на токен. Он выглядит так: <code>123456789:AAH…</code>")
@@ -560,6 +644,9 @@ class AdminBot:
                 me = await self.sup.validate_token(token)
             except TelegramError as err:
                 await self.reply(chat_id, f"Токен не подошёл: {_e(err.description)}. Проверьте и пришлите ещё раз.")
+                return
+            if state == "demo_token":
+                await self._create_demo(chat_id, data, token, me.get("username"))
                 return
             if state == "edit_token":
                 client_id = int(data["client_id"])
