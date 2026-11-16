@@ -1,14 +1,18 @@
 # ДОСТАВКА — хоррор-комикс для Instagram Reels
 
-Короткометражный мультфильм-ужастик в стиле комикса: 34,5 с, вертикальный 1080×1920, 30 fps, со звуком.
+Короткометражный мультфильм-ужастик в стиле комикса, вертикальный 1080×1920, 30 fps.
 Концовка стыкуется с началом, поэтому ролик зацикливается без шва.
 
 | Файл | Что это |
 | --- | --- |
-| `out/dostavka_reel.mp4` | готовый ролик (H.264 + AAC), можно сразу загружать в Reels |
+| `out/dostavka_reel_voice.mp4` | **озвученная версия** (47 с): рассказчик и персонажи, музыка и эффекты |
+| `out/dostavka_reel.mp4` | первая версия без голосов (34,5 с), только музыка и эффекты |
 | `out/cover.jpg` | обложка для Reels |
+| `out/vo/*.wav` | отобранные реплики (по одной на файл), `report.json` — что в них распознано |
 | `index.html`, `film.js` | рисунок (SVG/HTML) и таймлайн анимации; открой `index.html` в браузере для предпросмотра |
-| `audio.py` | синтез звуковой дорожки (только numpy, без сэмплов) |
+| `timing.js`, `maketiming.py` | «растяжка времени»: где картинка замедляется, чтобы реплика успела прозвучать |
+| `audio.py` | синтез музыки и эффектов (numpy, без сэмплов) и сведение с голосами |
+| `voice/` | генерация и отбор реплик |
 | `render.mjs` | покадровый рендер через headless Chromium (Playwright) |
 
 ## Сюжет
@@ -18,18 +22,36 @@
 Он пишет, что видит свет телевизора; Аня выключает его. В глазке пусто. Новое уведомление:
 «Заказ доставлен. Курьер оставил заказ: ВНУТРИ КВАРТИРЫ».
 
+## Голоса
+
+| Роль | Как сделан голос |
+| --- | --- |
+| Рассказчик | клон голоса автора по его собственной записи — Chatterbox Multilingual (MIT) |
+| Курьер, Аня, диктор ТВ, голос приложения | голоса, придуманные по текстовому описанию (ни один реальный человек не имитируется) — Qwen3-TTS (Apache-2.0) |
+
+Всё считается локально на CPU. Запись голоса автора в репозиторий не кладётся — путь к ней передаётся
+параметром `--ref`. Реплики рассказчика содержат неслышимый водяной знак Chatterbox, помечающий синтезированную речь.
+Тексты реплик и описания голосов — в `voice/lines.json`.
+
 ## Пересборка
 
 ```bash
-python3 audio.py out/soundtrack.wav
-node render.mjs --out /tmp/frames            # 1035 кадров, ~2 мин
-node render.mjs --cover --out out
+# 1. реплики (нужны только если меняется текст; готовые лежат в out/vo)
+python voice/gen_characters.py --out voice/raw                      # окружение с qwen-tts
+python voice/gen_narrator.py --ref my_voice.wav --out voice/raw     # окружение с chatterbox-tts
+python voice/pick.py --raw voice/raw --out out/vo --ref my_voice.wav   # + faster-whisper
+
+# 2. тайминг, звук, картинка
+python3 maketiming.py                         # пишет timing.js из списка HOLDS
+python3 audio.py out/soundtrack.wav           # печатает, когда звучит каждая реплика, и ловит наложения
+node render.mjs --out /tmp/frames             # ~1400 кадров, ~2 мин
 ffmpeg -framerate 30 -i /tmp/frames/f%05d.jpg -i out/soundtrack.wav \
   -c:v libx264 -profile:v high -pix_fmt yuv420p -crf 23 -preset slow \
-  -c:a aac -b:a 192k -movflags +faststart -shortest out/dostavka_reel.mp4
+  -c:a aac -b:a 192k -movflags +faststart -shortest out/dostavka_reel_voice.mp4
 ```
 
-Нужны Node.js с Playwright (Chromium), Python 3 с numpy и ffmpeg.
-Тайминги сцен задаются в `film.js` (функция `timeline`), звуковые события — в `audio.py` (раздел `score`).
+Нужны Node.js с Playwright (Chromium), Python 3 с numpy и ffmpeg; для генерации голосов — `chatterbox-tts`,
+`qwen-tts` и `faster-whisper` (в отдельных окружениях: у них разные версии transformers).
+Образец голоса лучше брать длиной 20–30 секунд спокойной речи: чем он длиннее, тем точнее клон.
 
 Шрифты (Dela Gothic One, Balsamiq Sans, Rubik Wet Paint) распространяются по лицензии SIL OFL 1.1.

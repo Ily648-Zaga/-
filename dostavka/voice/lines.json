@@ -1,0 +1,37 @@
+{
+  "roles": {
+    "narrator": {"engine": "chatterbox", "note": "cloned from the author's own voice sample (passed with --ref, never stored in the repo)"},
+    "courier": {"engine": "qwen", "design": "A middle-aged man with a very deep, low, raspy voice. He speaks slowly and calmly with a sinister, menacing smile in his voice, like a horror movie villain. Quiet, close to the microphone.",
+                "ref_text": "Добрый вечер. Я привёз ваш заказ. Откройте дверь, пожалуйста. Я никуда не тороплюсь."},
+    "anya": {"engine": "qwen", "design": "A young woman in her early twenties. She whispers to herself, frightened and tense, very quiet, breathy, trembling voice.",
+             "ref_text": "Кто это может быть так поздно? Я никого не жду. Мне страшно. Только бы он ушёл."},
+    "app": {"engine": "qwen", "design": "A cheerful, bright, friendly female voice of a mobile app assistant, upbeat and polished, like a commercial announcer.",
+            "ref_text": "Спасибо за заказ! Ваш курьер уже в пути. Приятного аппетита и хорошего вечера!"},
+    "tv": {"engine": "qwen", "design": "A professional television news anchor, serious and urgent tone, clear diction, brisk pace, formal broadcast voice.",
+           "ref_text": "Добрый вечер. В эфире ночные новости. Полиция просит жителей города сохранять спокойствие."}
+  },
+  "lines": [
+    {"id": "n1", "role": "narrator", "text": "Аня ничего не заказывала.", "stressed": "А́ня ничего́ не зака́зывала."},
+    {"id": "n2", "role": "narrator", "text": "Он просто стоял. И улыбался.", "stressed": "Он про́сто стоя́л. И улыба́лся."},
+    {"id": "n3", "role": "narrator", "text": "Тишина.", "stressed": "Тишина́."},
+    {"id": "n4", "role": "narrator", "text": "Позади скрипнул пол.", "stressed": "Позади́ скри́пнул пол."},
+    {"id": "n5", "role": "narrator", "text": "Курьер уже едет к следующему клиенту.", "stressed": "Курье́р уже́ е́дет к сле́дующему клие́нту."},
+    {"id": "n6", "role": "narrator", "text": "А ты бы открыл?", "stressed": "А ты бы откры́л?"},
+    {"id": "c1", "role": "courier", "text": "Я у двери. Откройте."},
+    {"id": "c2", "role": "courier", "text": "Доставка."},
+    {"id": "c3", "role": "courier", "text": "Я знаю, что вы дома."},
+    {"id": "c4", "role": "courier", "text": "Вижу свет телевизора."},
+    {"id": "c5", "role": "courier", "text": "Так лучше."},
+    {"id": "c6", "role": "courier", "text": "Обернись."},
+    {"id": "c7", "role": "courier", "text": "К тебе."},
+    {"id": "a1", "role": "anya", "text": "В три часа ночи?"},
+    {"id": "a2", "role": "anya", "text": "Только посмотреть в глазок."},
+    {"id": "a3", "role": "anya", "text": "Ушёл?"},
+    {"id": "p1", "role": "app", "text": "Заказ доставлен!"},
+    {"id": "p2", "role": "app", "text": "Курьер оставил заказ"},
+    {"id": "p3", "role": "app", "text": "внутри квартиры."},
+    {"id": "p4", "role": "app", "text": "Оцените курьера!"},
+    {"id": "t1", "role": "tv", "text": "Маньяк-курьер всё ещё на свободе!"},
+    {"id": "t2", "role": "tv", "text": "Повторяем: не открывайте дверь незнакомым людям."}
+  ]
+}

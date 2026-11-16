@@ -1,6 +1,6 @@
 // Renders the motion comic frame by frame with headless Chromium.
 //   node render.mjs --stills 0.5,1.2,3 --scale 0.5 --out /tmp/stills     (review frames)
-//   node render.mjs --out /tmp/frames [--from 0 --to 34.5] [--workers 4]  (full frame sequence)
+//   node render.mjs --out /tmp/frames [--from 0 --to 12] [--workers 4]  (full frame sequence)
 //   node render.mjs --cover --out out                                    (cover image for the Reel)
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -18,9 +18,13 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = arg('out', path.join(here, 'out', 'frames'));
 const scale = +arg('scale', 1);
-const FPS = 30, DUR = 34.5;
 fs.mkdirSync(out, { recursive: true });
 
+const W = Math.round(1080 * scale), H = Math.round(1920 * scale);
+const browser = await chromium.launch();
+const url = pathToFileURL(path.join(here, 'index.html')).href + `?render&scale=${scale}`;
+const probe = await browser.newPage(); await probe.goto(url);
+const { FPS, DUR } = await probe.evaluate(() => ({ FPS: window.FPS, DUR: window.DUR })); await probe.close();
 const stills = arg('stills', null);
 const cover = process.argv.includes('--cover');
 const jobs = cover ? [{ t: 13.25, name: 'cover.jpg' }] : stills
@@ -30,10 +34,7 @@ const jobs = cover ? [{ t: 13.25, name: 'cover.jpg' }] : stills
       return { t: f / FPS, name: `f${String(f).padStart(5, '0')}.jpg` };
     });
 
-const W = Math.round(1080 * scale), H = Math.round(1920 * scale);
 const workers = Math.min(+arg('workers', 4), jobs.length);
-const browser = await chromium.launch();
-const url = pathToFileURL(path.join(here, 'index.html')).href + `?render&scale=${scale}`;
 let done = 0; const t0 = Date.now();
 await Promise.all(Array.from({ length: workers }, async (_, w) => {
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });

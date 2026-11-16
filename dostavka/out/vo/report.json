@@ -1,0 +1,178 @@
+{
+ "n1": {
+  "role": "narrator",
+  "take": "n1_0.wav",
+  "heard": "Аня ничего не заказывала.",
+  "match": 1.0,
+  "dur": 2.33,
+  "sim": 0.834
+ },
+ "n2": {
+  "role": "narrator",
+  "take": "n2_0.wav",
+  "heard": "Он просто стоял и улыбался.",
+  "match": 1.0,
+  "dur": 2.01,
+  "sim": 0.857
+ },
+ "n3": {
+  "role": "narrator",
+  "take": "n3_3.wav",
+  "heard": "Тишина",
+  "match": 1.0,
+  "dur": 0.64,
+  "sim": 0.648
+ },
+ "n4": {
+  "role": "narrator",
+  "take": "n4_3.wav",
+  "heard": "Позади скрипнул пол.",
+  "match": 1.0,
+  "dur": 1.3,
+  "sim": 0.839
+ },
+ "n5": {
+  "role": "narrator",
+  "take": "n5_1.wav",
+  "heard": "Курьер уже едет к следующему клиенту.",
+  "match": 1.0,
+  "dur": 2.73,
+  "sim": 0.876
+ },
+ "n6": {
+  "role": "narrator",
+  "take": "n6_1.wav",
+  "heard": "А ты бы открыл.",
+  "match": 1.0,
+  "dur": 0.9,
+  "sim": 0.812
+ },
+ "c1": {
+  "role": "courier",
+  "take": "c1_1.wav",
+  "heard": "Я у двери. Откройте.",
+  "match": 1.0,
+  "dur": 2.0,
+  "sim": 0.0
+ },
+ "c2": {
+  "role": "courier",
+  "take": "c2_2.wav",
+  "heard": "Доставка",
+  "match": 1.0,
+  "dur": 0.96,
+  "sim": 0.0
+ },
+ "c3": {
+  "role": "courier",
+  "take": "c3_1.wav",
+  "heard": "Я знаю, что вы дома.",
+  "match": 1.0,
+  "dur": 1.36,
+  "sim": 0.0
+ },
+ "c4": {
+  "role": "courier",
+  "take": "c4_1.wav",
+  "heard": "Вижу свет телевизора.",
+  "match": 1.0,
+  "dur": 1.6,
+  "sim": 0.0
+ },
+ "c5": {
+  "role": "courier",
+  "take": "c5_1.wav",
+  "heard": "Так лучше.",
+  "match": 1.0,
+  "dur": 0.98,
+  "sim": 0.0
+ },
+ "c6": {
+  "role": "courier",
+  "take": "c6_1.wav",
+  "heard": "Обернись.",
+  "match": 1.0,
+  "dur": 0.77,
+  "sim": 0.0
+ },
+ "c7": {
+  "role": "courier",
+  "take": "c7_0.wav",
+  "heard": "к тебе.",
+  "match": 1.0,
+  "dur": 0.51,
+  "sim": 0.0
+ },
+ "a1": {
+  "role": "anya",
+  "take": "a1_1.wav",
+  "heard": "В три часа ночи...",
+  "match": 1.0,
+  "dur": 1.17,
+  "sim": 0.0
+ },
+ "a2": {
+  "role": "anya",
+  "take": "a2_0.wav",
+  "heard": "Только посмотреть в глазок.",
+  "match": 1.0,
+  "dur": 1.56,
+  "sim": 0.0
+ },
+ "a3": {
+  "role": "anya",
+  "take": "a3_2.wav",
+  "heard": "Ушел?",
+  "match": 1.0,
+  "dur": 0.51,
+  "sim": 0.0
+ },
+ "p1": {
+  "role": "app",
+  "take": "p1_0.wav",
+  "heard": "Заказ доставлен!",
+  "match": 1.0,
+  "dur": 1.37,
+  "sim": 0.0
+ },
+ "p2": {
+  "role": "app",
+  "take": "p2_0.wav",
+  "heard": "Курьер оставил заказ.",
+  "match": 1.0,
+  "dur": 1.39,
+  "sim": 0.0
+ },
+ "p3": {
+  "role": "app",
+  "take": "p3_1.wav",
+  "heard": "внутри квартиры",
+  "match": 1.0,
+  "dur": 1.17,
+  "sim": 0.0
+ },
+ "p4": {
+  "role": "app",
+  "take": "p4_0.wav",
+  "heard": "Оцените курьера!",
+  "match": 1.0,
+  "dur": 1.47,
+  "sim": 0.0
+ },
+ "t1": {
+  "role": "tv",
+  "take": "t1_0.wav",
+  "heard": "Маньяк, курьер все еще на свободе.",
+  "match": 1.0,
+  "dur": 2.43,
+  "sim": 0.0
+ },
+ "t2": {
+  "role": "tv",
+  "take": "t2_0.wav",
+  "heard": "Повторяем. Не открывайте дверь незнакомым людям.",
+  "match": 1.0,
+  "dur": 3.09,
+  "sim": 0.0
+ }
+}

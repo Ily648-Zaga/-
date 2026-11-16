@@ -1,5 +1,15 @@
 /* ДОСТАВКА — motion-comic timeline. Everything is a pure function of time: seek(t). */
-const FPS = 30, DUR = 34.5, TAIL = 34.0;
+const FPS = 30;
+/* The picture is keyed on an "animation clock" (0…34 s). timing.js maps output time onto it, slowing quiet
+   stretches so the voice-over has room; TAIL/DUR below are in output seconds. */
+const WARP = window.WARP;
+const TAIL = WARP[WARP.length - 1][0], DUR = TAIL + 0.5;
+const table = (a, b) => x => {
+  if (x <= WARP[0][a]) return WARP[0][b];
+  for (let i = 1; i < WARP.length; i++) if (x < WARP[i][a]) { const p = WARP[i - 1], q = WARP[i]; return p[b] + (q[b] - p[b]) * (x - p[a]) / (q[a] - p[a]); }
+  return WARP[WARP.length - 1][b];
+};
+const warp = table(0, 1), unwarp = table(1, 0);      // output -> animation, animation -> output
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, p) => a + (b - a) * p;
@@ -125,11 +135,11 @@ function timeline() {
   const stage = $('#stage');
   scene('s0', [[-1, 2.8]]); scene('tvS', [[2.8, 7.0], [15.4, 17.8]]); scene('s1', [[2.8, 7.0], [15.4, 15.98]]); scene('s2', [[7.0, 10.8]]);
   scene('peep', [[10.8, 15.4], [17.8, 20.6]]); scene('s4', [[15.98, 17.8]]); scene('s6', [[20.6, 24.4]]);
-  scene('s7', [[24.4, 29.2]]); scene('s8', [[29.2, TAIL]]);
+  scene('s7', [[24.4, 29.2]]); scene('s8', [[29.2, 1e9]]);
 
   // page colour: paper -> black when the TV goes off
   F(t => {
-    const p = clamp((t - 15.9) / .3), dark = t >= 15.9 && t < TAIL;
+    const p = clamp((t - 15.9) / .3), dark = t >= 15.9;
     const c = (a, b) => Math.round(lerp(a, b, dark ? p : 0));
     stage.style.background = `rgb(${c(239, 2)},${c(230, 2)},${c(210, 4)})`;
     stage.style.setProperty('--bd', dark && p > .5 ? '#efe6d2' : '#0b0b12');
@@ -142,7 +152,7 @@ function timeline() {
   K('#s0glow', 'o', [[.12, .5], [.3, 1, 'out']]);
   const buzz = t => (t >= .15 && t < .65) || (t >= .75 && t < 1.25);
   shake('#s0phone', .15, .5, 11, 2.5, false); shake('#s0phone', .75, .5, 11, 2.5, false);
-  F((t, f) => { $('#s0vib').style.opacity = buzz(t) ? (f % 2 ? 1 : .35) : 0; $('#s0rays').setAttribute('transform', `rotate(${t * 4} 500 700)`); });
+  F((t, f, tr) => { $('#s0vib').style.opacity = buzz(t) ? (f % 2 ? 1 : .35) : 0; $('#s0rays').setAttribute('transform', `rotate(${tr * 4} 500 700)`); });
   pop('#s0bz1', .15, .22); pop('#s0bz2', .75, .22);
   shake('#s0bz1', .15, 1.1, 5, 2, false); shake('#s0bz2', .75, .5, 5, 2, false);
   pop('#s0n', .45, .32);
@@ -152,11 +162,11 @@ function timeline() {
   /* ---- S1 news + knock 2.8–7.0 ---- */
   enter('#tv', 2.8, 0, -70, .28);
   K('#tvArt', 's', [[2.8, 1], [7.0, 1.06, 'lin'], [15.4, 1.06, 'step'], [17.8, 1.1, 'lin']]);
-  F((t, f) => {
+  F((t, f, tr) => {
     const on = t < 15.85;
     $('#tvFlick').setAttribute('opacity', on ? h(f) * .12 : 0);
     $('#tvGlow').style.opacity = on ? .75 + .25 * h(f * 3) : clamp(1 - (t - 15.85) / .2) * .7;
-    $('#tvTicker').setAttribute('x', 230 - ((t > 10 ? t - 12.6 : t - 2.8)) * 150);
+    $('#tvTicker').setAttribute('x', 230 - (tr - (t > 10 ? unwarp(15.4) - 4.2 : unwarp(2.8))) * 150);
     $('#s1flick').setAttribute('opacity', h(f * 7) * .1);
   });
   enter('#s1p2', 2.95, 0, 90, .28);
@@ -174,7 +184,7 @@ function timeline() {
   /* ---- S2 hallway 7.0–10.8 ---- */
   K('#s2bg', 's', [[7.0, 1], [10.8, 1.2, 'lin']]);
   st($('#s2girl')).tf = true;
-  F(t => { const v = st($('#s2girl')).v; v.y += Math.abs(Math.sin((t - 7) * 4.2)) * -16 + 10; v.x += Math.sin((t - 7) * 4.2) * 7; v.s = 1 + (t - 7) * .012; });
+  F((t, f, tr) => { const u = tr - unwarp(7.0), v = st($('#s2girl')).v; v.y += Math.abs(Math.sin(u * 4.2)) * -16 + 10; v.x += Math.sin(u * 4.2) * 7; v.s = 1 + u * .012; });
   F((t, f) => { $('#s2peepG').style.opacity = .6 + .4 * h(f * 1.7); });
   pop('#s2cap', 7.25, .3);
   pop('#s2bub', 8.5, .35); shake('#s2bub', 8.5, 2.3, 3, 1.2, false);
@@ -198,6 +208,7 @@ function timeline() {
   shakeAll(12.8, .45, 20, .6);
   K('#nearPupil', 'x', [[13.5, 0], [13.6, -14, 'out'], [14.4, -14], [14.5, 10, 'out']]);
   pop('#s3inset', 10.95, .3, 15.4);
+  pop('#s3cap', 11.0, .3, 12.6);
   K('#e3 .eo', 'sy', [[11.8, 1], [11.87, .1, 'in'], [11.96, 1, 'out'], [12.8, 1], [12.88, 1.3, 'out']]);
   K('#e3 .pu', 's', [[12.8, 1], [12.88, .5, 'out']]);
   enter('#s3n1', 13.4, 420, 0, .3, 15.4); enter('#s3n2', 14.3, 420, 0, .3, 15.4);
@@ -226,15 +237,16 @@ function timeline() {
   slam('#s6stamp', 22.6, .16); shakeAll(22.76, .55, 24, .8);
   K('#s6flash', 'o', [[22.74, 0], [22.78, .85, 'lin'], [23.3, .2, 'out'], [24.4, .32, 'lin']]);
   gate('#s6rays', 22.76);
-  F((t, f) => {
+  F((t, f, tr) => {
     $('#s6cc').setAttribute('fill', t >= 22.76 ? '#e0182a' : '#27b35a');
-    const v = st($('#s6rays')).v; st($('#s6rays')).tf = true; v.r = t * 9; v.s = 1 + .04 * Math.sin(t * 9);
+    const v = st($('#s6rays')).v; st($('#s6rays')).tf = true; v.r = tr * 9; v.s = 1 + .04 * Math.sin(tr * 9);
     if (t >= 23.0) { const p = st($('#s6phone')).v; p.x += (h(f) - .5) * 5; p.y += (h(f + 3) - .5) * 5; }
   });
 
   /* ---- S7 behind you 24.4–29.2 ---- */
-  F(t => { $('#s7curt').style.transform = `skewX(${Math.sin(t * 1.9) * 7 - 6}deg) scaleX(${1.1 + .22 * Math.sin(t * 1.3 + 1)})`; });
+  F((t, f, tr) => { $('#s7curt').style.transform = `skewX(${Math.sin(tr * 1.9) * 7 - 6}deg) scaleX(${1.1 + .22 * Math.sin(tr * 1.3 + 1)})`; });
   [...'СКРИП…'].forEach((c, i) => pop('#crk' + i, 25.0 + i * .13, .18));
+  pop('#s7cap', 25.25, .3, 27.2);
   K('#e7L .ir, #e7R .ir', 'y', [[24.4, 44], [25.7, 44], [25.8, 0, 'out']]);
   K('#e7L .eo, #e7R .eo', 'sy', [[24.4, .78], [25.7, .78], [25.8, 1.3, 'out']]);
   K('#e7L .pu, #e7R .pu', 's', [[25.7, 1], [25.8, .5, 'out']]);
@@ -269,10 +281,10 @@ function timeline() {
 }
 
 function seek(t) {
-  const te = t >= TAIL ? t - DUR : t, f = Math.round(t * FPS);
+  const tail = t >= TAIL, te = tail ? t - DUR : warp(t), tr = tail ? t - DUR : t, f = Math.round(t * FPS);
   for (const s of states.values()) s.v = { x: 0, y: 0, s: 1, sx: 1, sy: 1, r: s.r0, o: 1 };
   for (const tr of tracks) tr.s.v[tr.prop] = val(tr.keys, te);
-  for (const fn of fns) fn(te, f, t);
+  for (const fn of fns) fn(te, f, tr);
   for (const s of states.values()) {
     const v = s.v;
     if (s.tf || s.r0) s.el.style.transform = `translate(${v.x.toFixed(2)}px,${v.y.toFixed(2)}px) rotate(${v.r.toFixed(3)}deg) scale(${(v.s * v.sx).toFixed(4)},${(v.s * v.sy).toFixed(4)})`;
