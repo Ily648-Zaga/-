@@ -1,6 +1,7 @@
 // Renders the motion comic frame by frame with headless Chromium.
 //   node render.mjs --stills 0.5,1.2,3 --scale 0.5 --out /tmp/stills     (review frames)
 //   node render.mjs --out /tmp/frames [--from 0 --to 34.5] [--workers 4]  (full frame sequence)
+//   node render.mjs --cover --out out                                    (cover image for the Reel)
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -21,7 +22,8 @@ const FPS = 30, DUR = 34.5;
 fs.mkdirSync(out, { recursive: true });
 
 const stills = arg('stills', null);
-const jobs = stills
+const cover = process.argv.includes('--cover');
+const jobs = cover ? [{ t: 13.25, name: 'cover.jpg' }] : stills
   ? stills.split(',').map(s => ({ t: +s, name: `t${(+s).toFixed(2).padStart(5, '0')}.png` }))
   : Array.from({ length: Math.round((+arg('to', DUR) - +arg('from', 0)) * FPS) }, (_, i) => {
       const f = Math.round(+arg('from', 0) * FPS) + i;
@@ -42,6 +44,7 @@ await Promise.all(Array.from({ length: workers }, async (_, w) => {
   for (let i = w; i < jobs.length; i += workers) {
     const j = jobs[i];
     await page.evaluate(t => window.seek(t), j.t);
+    if (cover) await page.evaluate(() => { document.querySelector('#cover').style.display = 'block'; });
     await page.screenshot(j.name.endsWith('.png')
       ? { path: path.join(out, j.name) }
       : { path: path.join(out, j.name), type: 'jpeg', quality: 96 });

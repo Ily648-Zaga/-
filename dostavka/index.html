@@ -432,11 +432,11 @@ svg .fD{font-family:Dela,sans-serif;font-weight:400}
    <g id="e3" transform="translate(205 140) scale(.56)"></g>
   </svg>
  </div>
- <div class="notif" id="s3n1" data-r="-2" style="left:64px;top:1250px;width:870px">
+ <div class="notif" id="s3n1" data-r="-2" style="left:64px;top:1336px;width:870px;font-size:48px">
   <div class="nh"><span class="nic"><svg><use href="#icoBag"/></svg></span>ДОСТАВКА<i>сейчас</i></div>
   <b>Курьер:</b> Я знаю, что вы дома.
  </div>
- <div class="notif" id="s3n2" data-r="1.5" style="left:84px;top:1440px;width:870px">
+ <div class="notif" id="s3n2" data-r="1.5" style="left:84px;top:1506px;width:870px;font-size:48px">
   <div class="nh"><span class="nic"><svg><use href="#icoBag"/></svg></span>ДОСТАВКА<i>сейчас</i></div>
   <b>Курьер:</b> Вижу свет телевизора.
  </div>
@@ -548,9 +548,11 @@ svg .fD{font-family:Dela,sans-serif;font-weight:400}
     <rect x="352" y="1700" width="216" height="200" rx="26" fill="#0b0b12" stroke="#000" stroke-width="10"/>
     <rect x="352" y="1692" width="216" height="14" rx="7" fill="#d8f8ff"/>
     <path d="M300 1840 Q300 1740 352 1730 L372 1760 L372 1840Z M620 1840 Q620 1740 568 1730 L548 1760 L548 1840Z" fill="#5f86bf" stroke="#05050b" stroke-width="8"/>
+    <!-- fingers creeping round her head -->
+    <clipPath id="s7hairC"><path d="M205 1520 Q140 1260 214 1050 Q270 880 460 862 Q650 880 706 1050 Q780 1260 715 1520 Q600 1580 460 1580 Q320 1580 205 1520Z"/></clipPath>
+    <g clip-path="url(#s7hairC)">
+    <g id="s7hand" class="tf" fill="#010103" stroke="#e0182a" stroke-width="5" stroke-linejoin="round"><path d="M808 1098 Q708 1095 624 1110 Q598 1122 624 1134 Q708 1149 808 1146Z"/><path d="M726 1098 q-9 24 0 48" fill="none" stroke-width="3" opacity=".7"/><path d="M782 1156 Q682 1153 598 1168 Q572 1180 598 1192 Q682 1207 782 1204Z"/><path d="M700 1156 q-9 24 0 48" fill="none" stroke-width="3" opacity=".7"/><path d="M788 1214 Q688 1211 604 1226 Q578 1238 604 1250 Q688 1265 788 1262Z"/><path d="M706 1214 q-9 24 0 48" fill="none" stroke-width="3" opacity=".7"/><path d="M812 1272 Q712 1269 628 1284 Q602 1296 628 1308 Q712 1323 812 1320Z"/><path d="M730 1272 q-9 24 0 48" fill="none" stroke-width="3" opacity=".7"/></g></g>
    </g>
-   <!-- fingers creeping round her head -->
-   <g id="s7hand" class="tf" fill="#010103" stroke="#e0182a" stroke-width="5" stroke-linejoin="round"><path d="M808 1098 Q708 1095 624 1110 Q598 1122 624 1134 Q708 1149 808 1146Z"/><path d="M726 1098 q-9 24 0 48" fill="none" stroke-width="3" opacity=".7"/><path d="M782 1156 Q682 1153 598 1168 Q572 1180 598 1192 Q682 1207 782 1204Z"/><path d="M700 1156 q-9 24 0 48" fill="none" stroke-width="3" opacity=".7"/><path d="M788 1214 Q688 1211 604 1226 Q578 1238 604 1250 Q688 1265 788 1262Z"/><path d="M706 1214 q-9 24 0 48" fill="none" stroke-width="3" opacity=".7"/><path d="M812 1272 Q712 1269 628 1284 Q602 1296 628 1308 Q712 1323 812 1320Z"/><path d="M730 1272 q-9 24 0 48" fill="none" stroke-width="3" opacity=".7"/></g>
    <rect width="1000" height="1840" fill="url(#dotK)" opacity=".4" mask="url(#mVig)"/>
    <rect id="s7red" width="1000" height="1840" fill="#e0182a" opacity="0" style="mix-blend-mode:multiply"/>
   </svg>
@@ -579,6 +581,11 @@ svg .fD{font-family:Dela,sans-serif;font-weight:400}
  <div class="cap w" id="s8cta2" data-r="2" style="left:236px;top:1540px;font-size:46px">Пиши в комментариях</div>
 </div>
 
+<!-- cover (only shown by render.mjs --cover) -->
+<div id="cover" style="display:none;position:absolute;left:0;right:0;top:1318px;text-align:center">
+ <div style="font:400 148px/1 Wet,sans-serif;color:var(--red);text-shadow:7px 9px 0 #000,0 0 60px rgba(224,24,42,.7)">ДОСТАВКА</div>
+ <div class="cap" style="position:static;display:inline-block;margin-top:30px;font-size:58px;transform:rotate(-2deg)">Он уже за дверью</div>
+</div>
 <div id="ht"></div>
 <svg id="grain" width="1080" height="1920"><rect width="1080" height="1920" filter="url(#grainF)"/></svg>
 <div id="vigAll"></div>

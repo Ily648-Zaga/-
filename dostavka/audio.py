@@ -297,7 +297,7 @@ def tame(x):
 mix = np.stack([tame(L[:N]), tame(R[:N])], 1)
 print('raw peak', np.abs(mix).max().round(2), ' per scene:', [float(np.abs(mix[int(a*SR):int(b*SR)]).max().round(2)) for a, b in ((0,2.8),(2.8,7),(7,10.8),(10.8,15.4),(15.4,17.8),(17.8,20.6),(20.6,24.4),(24.4,29.2),(29.2,34.5))])
 mix = np.tanh(mix * 1.0) / np.tanh(1.0)
-mix *= 0.89 / np.abs(mix).max()
+mix *= 0.80 / np.abs(mix).max()
 out = sys.argv[1] if len(sys.argv) > 1 else 'out/soundtrack.wav'
 with wave.open(out, 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
