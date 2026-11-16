@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>ДОСТАВКА — хоррор-комикс (Reels 9:16)</title>
+<style>
+@font-face{font-family:Dela;src:url(fonts/dela-gothic-one-cyrillic-400-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Dela;src:url(fonts/dela-gothic-one-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Bals;font-weight:700;src:url(fonts/balsamiq-sans-cyrillic-700-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Bals;font-weight:700;src:url(fonts/balsamiq-sans-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Bals;font-weight:700;font-style:italic;src:url(fonts/balsamiq-sans-cyrillic-700-italic.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Bals;font-weight:700;font-style:italic;src:url(fonts/balsamiq-sans-latin-700-italic.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Wet;src:url(fonts/rubik-wet-paint-cyrillic-400-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Wet;src:url(fonts/rubik-wet-paint-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+
+:root{--ink:#0b0b12;--paper:#efe6d2;--red:#e0182a;--yellow:#ffd53d;--cyan:#7fe9ff;--bd:#0b0b12}
+*{box-sizing:border-box}
+html,body{margin:0;background:#000;overflow:hidden}
+#fit{position:absolute;left:0;top:0;transform-origin:0 0}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--paper);font-family:Bals,sans-serif;font-weight:700;color:var(--ink)}
+.scene{position:absolute;inset:0;display:none}
+.panel{position:absolute;overflow:hidden;border:10px solid var(--bd);background:#0b0b12}
+.panel>svg.art{position:absolute;left:0;top:0;width:100%;height:100%;filter:url(#boil)}
+svg text{font-family:Bals,sans-serif;font-weight:700}
+svg .fD{font-family:Dela,sans-serif;font-weight:400}
+.tf{transform-box:fill-box;transform-origin:50% 50%}
+
+.cap{position:absolute;background:var(--yellow);border:7px solid var(--ink);padding:12px 26px 14px;font:700 50px/1.12 Bals,sans-serif;text-transform:uppercase;box-shadow:10px 10px 0 var(--ink);white-space:nowrap;letter-spacing:.5px}
+.cap.w{background:#fff}
+.sfx{position:absolute;font-family:Dela,sans-serif;line-height:1;white-space:nowrap;color:var(--red);-webkit-text-stroke:16px var(--ink);paint-order:stroke fill;text-shadow:10px 12px 0 var(--ink);letter-spacing:2px}
+.sfx.y{color:var(--yellow)}
+.sfx.wt{color:#fff}
+.notif{position:absolute;background:#f6f1e4;border:8px solid var(--ink);border-radius:38px;box-shadow:12px 12px 0 var(--ink);padding:20px 30px 26px;font:700 56px/1.1 Bals,sans-serif}
+.notif .nh{display:flex;align-items:center;gap:16px;font:400 28px/1 Dela,sans-serif;margin-bottom:12px;letter-spacing:1px}
+.notif .nh i{margin-left:auto;font:700 28px/1 Bals,sans-serif;color:#807a6c;font-style:normal}
+.nic{width:52px;height:52px;flex:none;border-radius:14px;background:var(--red);border:5px solid var(--ink);display:grid;place-items:center}
+.nic svg{width:30px;height:30px}
+.notif b{color:var(--red)}
+#ht{position:absolute;left:-600px;top:-200px;width:2300px;height:2300px;pointer-events:none;transform:rotate(28deg);
+  background-image:radial-gradient(circle,#000 0 2.3px,transparent 2.9px);background-size:9px 9px;opacity:.13;mix-blend-mode:multiply}
+#grain{position:absolute;inset:0;pointer-events:none;opacity:.16;mix-blend-mode:overlay}
+#vigAll{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 55%,rgba(0,0,0,.42) 100%)}
+
+/* phone UI (s6) and rating card (s8) */
+#s6phone{position:absolute;left:140px;top:262px;width:800px;height:1370px;border-radius:96px;background:#0b0b12;border:8px solid #efe6d2;padding:26px}
+#s6scr{position:relative;width:100%;height:100%;border-radius:70px;background:#f6f1e4;overflow:hidden;text-align:center}
+.brand{background:var(--red);color:#fff;font:400 50px/1 Dela,sans-serif;padding:66px 0 26px;letter-spacing:3px;border-bottom:8px solid var(--ink);display:flex;justify-content:center;align-items:center;gap:20px}
+.brand svg{width:54px;height:54px}
+#s6ok{font:400 64px/1.08 Dela,sans-serif;margin-top:16px}
+#s6where{font:700 46px/1.1 Bals,sans-serif;color:#5d584d;margin-top:44px}
+#s6stamp{display:inline-block;margin-top:34px;font:400 78px/1.04 Dela,sans-serif;color:var(--red);border:12px solid var(--red);border-radius:18px;padding:18px 30px 22px;letter-spacing:1px;background:#f6f1e4}
+#s6thanks{position:absolute;left:0;right:0;bottom:70px;font:700 34px/1.2 Bals,sans-serif;color:#a39c8b}
+#s6flash{position:absolute;inset:0;background:var(--red);mix-blend-mode:multiply;opacity:0}
+#s8card{position:absolute;left:110px;top:470px;width:860px;background:#f6f1e4;border:10px solid var(--ink);outline:8px solid #efe6d2;border-radius:46px;text-align:center;padding-bottom:44px;overflow:hidden}
+#s8card .brand{padding:30px 0 26px}
+#s8q{font:400 54px/1.1 Dela,sans-serif;margin-top:40px}
+#s8stars{margin-top:26px;display:flex;justify-content:center;gap:14px}
+#s8stars svg{width:130px;height:130px}
+#s8next{font:700 44px/1.15 Bals,sans-serif;margin:30px 50px 0;color:#3c382f}
+#s8you{position:absolute;left:0;right:0;top:1090px;text-align:center;font:400 250px/1 Wet,sans-serif;color:var(--red);text-shadow:0 0 60px rgba(224,24,42,.55)}
+</style>
+</head>
+<body>
+<div id="fit">
+<div id="stage">
+
+<!-- ====================== shared defs ====================== -->
+<svg width="0" height="0" style="position:absolute">
+ <defs>
+  <pattern id="dotK" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><circle cx="7" cy="7" r="3.7" fill="#000"/></pattern>
+  <pattern id="dotW" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><circle cx="7" cy="7" r="3.2" fill="#fff"/></pattern>
+  <pattern id="dotC" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><circle cx="8" cy="8" r="4.4" fill="#7fe9ff"/></pattern>
+  <pattern id="dotR" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><circle cx="9" cy="9" r="5" fill="#e0182a"/></pattern>
+  <pattern id="dotY" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><circle cx="8" cy="8" r="4.4" fill="#ffcf70"/></pattern>
+  <pattern id="hatch" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><rect width="13" height="4.5" fill="#06060c"/></pattern>
+  <pattern id="scan" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="2" fill="#000"/></pattern>
+  <radialGradient id="gVigM"><stop offset=".45" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
+  <mask id="mVig" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#gVigM)"/></mask>
+  <linearGradient id="gDownM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+  <mask id="mTop" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#gDownM)"/></mask>
+  <linearGradient id="gUpM" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+  <mask id="mBot" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#gUpM)"/></mask>
+  <radialGradient id="gGlowC"><stop offset="0" stop-color="#9cf0ff" stop-opacity=".85"/><stop offset=".45" stop-color="#3d8fd1" stop-opacity=".35"/><stop offset="1" stop-color="#3d8fd1" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gGlowW"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset=".4" stop-color="#ffcf70" stop-opacity=".4"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gGlowR"><stop offset="0" stop-color="#ff3b4d" stop-opacity=".8"/><stop offset="1" stop-color="#e0182a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gPeepVig"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset=".86" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity=".96"/></radialGradient>
+  <linearGradient id="gScreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a56a8"/><stop offset="1" stop-color="#0c1c4a"/></linearGradient>
+  <linearGradient id="gSpill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf70" stop-opacity=".85"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></linearGradient>
+  <linearGradient id="gFace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22336a"/><stop offset=".45" stop-color="#4a6fae"/><stop offset="1" stop-color="#c4f2fa"/></linearGradient>
+  <linearGradient id="gNeck" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2a5a"/><stop offset="1" stop-color="#7fc4e0"/></linearGradient>
+  <filter id="boil" x="-3%" y="-3%" width="106%" height="106%">
+   <feTurbulence id="boilT" type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="1" result="n"/>
+   <feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="blur14"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="grainF" x="0" y="0" width="100%" height="100%"><feTurbulence id="grainT" type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3"/><feColorMatrix type="saturate" values="0"/></filter>
+  <!-- delivery bag icon -->
+  <symbol id="icoBag" viewBox="0 0 30 30"><path d="M5 10h20l-2 17H7z" fill="#fff"/><path d="M10 12V8a5 5 0 0110 0v4" fill="none" stroke="#fff" stroke-width="3"/></symbol>
+  <!-- courier silhouette (feet at 540,980; 560 tall) -->
+  <g id="courShape">
+   <path d="M468 980 L452 760 L628 760 L612 980 L556 980 L540 830 L524 980Z"/>
+   <path d="M428 770 Q418 600 462 548 L618 548 Q662 600 652 770Z"/>
+   <path d="M436 575 Q392 640 400 800 L432 802 Q436 660 462 610Z"/>
+   <path d="M644 575 Q688 640 680 800 L648 802 Q644 660 618 610Z"/>
+   <path d="M470 552 Q452 440 540 420 Q628 440 610 552Z"/>
+   <path d="M462 478 Q540 446 618 478 L636 494 Q540 464 444 494Z"/>
+   <path d="M372 800 L436 800 L430 880 L378 880Z"/>
+  </g>
+  <!-- girl from behind, over-the-shoulder (tv panel) -->
+  <g id="tvGirlShape">
+   <circle cx="168" cy="468" r="62"/>
+   <ellipse cx="150" cy="640" rx="126" ry="136"/>
+   <path d="M98 740 L98 800 Q60 832 -80 850 L-80 920 H540 L520 884 Q310 852 206 806 L206 740Z"/>
+   <path d="M236 730 Q262 772 250 806 Q236 784 222 752Z"/>
+   <path d="M196 520 Q232 500 250 520 Q226 520 210 534Z"/>
+  </g>
+  <!-- girl from behind, full (hallway) -->
+  <g id="s2GirlShape">
+   <circle cx="300" cy="1236" r="82"/>
+   <ellipse cx="300" cy="1470" rx="166" ry="184"/>
+   <path d="M234 1620 Q226 1716 120 1746 Q-50 1790 -90 1900 H720 Q670 1790 480 1746 Q374 1716 366 1620Z"/>
+   <path d="M430 1590 Q472 1642 452 1704 Q436 1672 418 1640Z"/>
+   <path d="M352 1180 Q392 1160 410 1186 Q384 1184 366 1200Z"/>
+  </g>
+ </defs>
+</svg>
+
+<!-- ====================== S0 : HOOK ====================== -->
+<div class="scene" id="s0">
+ <div class="panel" style="left:30px;top:30px;width:1020px;height:1860px">
+  <svg class="art" id="s0art" viewBox="0 0 1000 1840" preserveAspectRatio="xMidYMid slice">
+   <rect width="1000" height="1840" fill="#141b3c"/>
+   <g id="s0rays" fill="#1d2858"></g>
+   <rect width="1000" height="1840" fill="url(#dotK)" opacity=".32" mask="url(#mVig)"/>
+   <circle id="s0glow" class="tf" cx="500" cy="700" r="700" fill="url(#gGlowC)"/>
+   <g id="s0vib" stroke="#fff" stroke-width="13" fill="none" stroke-linecap="round">
+    <path d="M252 560 Q216 700 252 840"/><path d="M190 505 Q130 700 190 895"/>
+    <path d="M748 560 Q784 700 748 840"/><path d="M810 505 Q870 700 810 895"/>
+   </g>
+   <g transform="translate(500 700) rotate(-7) scale(.86)">
+    <g id="s0phone" class="tf">
+     <rect x="-208" y="-448" width="460" height="940" rx="72" fill="#000" opacity=".5"/>
+     <rect x="-230" y="-470" width="460" height="940" rx="72" fill="#0b0b12" stroke="#000" stroke-width="10"/>
+     <rect x="-240" y="-250" width="12" height="90" rx="5" fill="#000"/>
+     <rect x="-204" y="-444" width="408" height="888" rx="50" fill="#04050a"/>
+     <g id="s0screen">
+      <rect x="-204" y="-444" width="408" height="888" rx="50" fill="url(#gScreen)"/>
+      <rect x="-204" y="-444" width="408" height="888" rx="50" fill="url(#dotW)" opacity=".07"/>
+      <text x="0" y="-300" text-anchor="middle" font-size="34" fill="#cfe4ff">вторник</text>
+      <text class="fD" x="0" y="-176" text-anchor="middle" font-size="124" fill="#fff">03:07</text>
+      <g id="s0mini">
+       <rect x="-180" y="-110" width="360" height="130" rx="28" fill="#f6f1e4" stroke="#0b0b12" stroke-width="7"/>
+       <rect x="-160" y="-90" width="50" height="50" rx="13" fill="#e0182a" stroke="#0b0b12" stroke-width="5"/>
+       <use href="#icoBag" x="-149" y="-79" width="28" height="28"/>
+       <rect x="-94" y="-82" width="150" height="14" rx="7" fill="#0b0b12"/>
+       <rect x="-160" y="-22" width="300" height="12" rx="6" fill="#8d8779"/>
+      </g>
+     </g>
+     <rect x="-62" y="-430" width="124" height="28" rx="14" fill="#000"/>
+     <path d="M-204 -160 L10 -444 L90 -444 L-204 -50Z" fill="#fff" opacity=".06"/>
+    </g>
+   </g>
+  </svg>
+ </div>
+ <div class="cap" id="s0cap1" data-r="-3" style="left:64px;top:240px;font-size:58px">03:07 ночи</div>
+ <div class="sfx y" id="s0bz1" data-r="11" style="left:566px;top:340px;font-size:108px">БЗЗЗ!</div>
+ <div class="sfx y" id="s0bz2" data-r="-13" style="left:44px;top:850px;font-size:96px">БЗЗЗ!</div>
+ <div class="notif" id="s0n" data-r="2" style="left:80px;top:1016px;width:870px">
+  <div class="nh"><span class="nic"><svg><use href="#icoBag"/></svg></span>ДОСТАВКА<i>сейчас</i></div>
+  <b>Курьер:</b> Я у двери.<br>Откройте.
+ </div>
+ <div class="cap" id="s0cap2" data-r="-2" style="left:90px;top:1330px;font-size:62px;white-space:normal;width:800px">Аня ничего не заказывала.</div>
+</div>
+
+<!-- ====================== TV panel (S1 + S4) ====================== -->
+<div class="scene" id="tvS">
+ <div class="panel" id="tv" style="left:30px;top:30px;width:1020px;height:900px">
+  <svg class="art" id="tvArt" viewBox="0 0 1000 880" preserveAspectRatio="xMidYMid slice">
+   <rect width="1000" height="880" fill="#15173a"/>
+   <rect width="1000" height="880" fill="url(#dotK)" opacity=".35" mask="url(#mVig)"/>
+   <ellipse id="tvGlow" class="tf" cx="510" cy="350" rx="640" ry="520" fill="url(#gGlowC)"/>
+   <!-- console -->
+   <rect x="0" y="716" width="1000" height="170" fill="#0c0d22"/>
+   <rect x="0" y="716" width="1000" height="10" fill="#2a2f66"/>
+   <path d="M430 640 L590 640 L620 716 L400 716Z" fill="#07070d"/>
+   <!-- tv -->
+   <rect x="56" y="66" width="908" height="580" rx="16" fill="#07070d" stroke="#000" stroke-width="8"/>
+   <rect x="82" y="92" width="856" height="508" fill="#03040a"/>
+   <rect id="tvLine" class="tf" x="82" y="342" width="856" height="8" fill="#fff"/>
+   <svg x="82" y="92" width="856" height="508" viewBox="0 0 856 508" overflow="hidden">
+    <g id="tvPic" class="tf">
+     <rect width="856" height="508" fill="#d3ecee"/>
+     <rect width="856" height="508" fill="url(#dotC)" opacity=".35" mask="url(#mBot)"/>
+     <rect width="856" height="66" fill="#16324f"/>
+     <circle cx="36" cy="33" r="12" fill="#e0182a"/>
+     <text class="fD" x="62" y="45" font-size="31" fill="#fff">НОЧНЫЕ НОВОСТИ</text>
+     <text class="fD" x="832" y="45" font-size="31" fill="#fff" text-anchor="end">03:06</text>
+     <text class="fD" x="30" y="136" font-size="45" fill="#e0182a" textLength="452" lengthAdjust="spacingAndGlyphs">РАЗЫСКИВАЕТСЯ</text>
+     <text x="30" y="194" font-size="37" fill="#0b0b12">Приходит ночью.</text>
+     <text x="30" y="242" font-size="37" fill="#0b0b12">Говорит: «Доставка».</text>
+     <text x="30" y="290" font-size="37" fill="#0b0b12">Пропали 6 человек.</text>
+     <!-- photofit -->
+     <g transform="rotate(2.5 676 220)">
+      <rect x="538" y="82" width="278" height="278" fill="#ecdca8" stroke="#0b0b12" stroke-width="8"/>
+      <svg x="542" y="86" width="270" height="270" viewBox="395 400 290 290">
+       <rect x="395" y="400" width="290" height="290" fill="#ecdca8"/>
+       <rect x="395" y="400" width="290" height="290" fill="url(#hatch)" opacity=".12"/>
+       <rect x="408" y="500" width="264" height="230" rx="12" fill="#c4122a" stroke="#0b0b12" stroke-width="6"/>
+       <use href="#courShape" fill="#0b0b12"/>
+       <path d="M504 516 Q540 546 576 516 Q540 529 504 516Z" fill="#fff"/>
+      </svg>
+      <rect x="590" y="338" width="174" height="34" fill="#0b0b12"/>
+      <text class="fD" x="677" y="364" font-size="22" fill="#ecdca8" text-anchor="middle">ФОТОРОБОТ</text>
+     </g>
+     <!-- banner -->
+     <rect y="388" width="856" height="82" fill="#e0182a"/>
+     <rect y="388" width="856" height="6" fill="#0b0b12"/>
+     <rect x="236" y="356" width="170" height="44" fill="#ffd53d" stroke="#0b0b12" stroke-width="6"/>
+     <text class="fD" x="321" y="389" font-size="27" fill="#0b0b12" text-anchor="middle">СРОЧНО</text>
+     <text class="fD" x="236" y="450" font-size="37" fill="#fff" textLength="596" lengthAdjust="spacingAndGlyphs">МАНЬЯК-«КУРЬЕР» НА СВОБОДЕ</text>
+     <rect y="470" width="856" height="38" fill="#0b0b12"/>
+     <text id="tvTicker" x="230" y="499" font-size="27" fill="#ffd53d">НЕ ОТКРЫВАЙТЕ НЕЗНАКОМЫМ  •  ЗАПРИТЕ ДВЕРЬ  •  ПРОВЕРЬТЕ БАЛКОН  •  НЕ ОТКРЫВАЙТЕ НЕЗНАКОМЫМ  •  ЗАПРИТЕ ДВЕРЬ  •  ПРОВЕРЬТЕ БАЛКОН  •  НЕ ОТКРЫВАЙТЕ НЕЗНАКОМЫМ</text>
+     <rect width="856" height="508" fill="url(#scan)" opacity=".1"/>
+     <path d="M560 0 L700 0 L420 508 L280 508Z" fill="#fff" opacity=".1"/>
+     <rect id="tvFlick" width="856" height="508" fill="#fff" opacity="0"/>
+    </g>
+   </svg>
+   <!-- girl silhouette -->
+   <g id="tvGirl">
+    <use id="tvRim" href="#tvGirlShape" fill="#7fe9ff" transform="translate(9 -7)"/>
+    <use href="#tvGirlShape" fill="#05050b"/>
+   </g>
+   <!-- arm with remote (S4) -->
+   <g id="tvArm" class="tf">
+    <path d="M1010 900 Q900 800 760 742 L690 700 L668 728 L740 780 Q860 860 900 900Z" fill="#05050b"/>
+    <path d="M700 700 L628 664 L612 692 L684 730Z" fill="#05050b" stroke="#7fe9ff" stroke-width="3"/>
+    <circle cx="625" cy="676" r="6" fill="#e0182a"/>
+   </g>
+   <rect id="tvDark" width="1000" height="880" fill="#03030a" opacity="0"/>
+  </svg>
+ </div>
+ <div class="sfx wt" id="s4click" data-r="-9" style="left:420px;top:620px;font-size:118px">ЩЁЛК!</div>
+</div>
+
+<!-- ====================== S1 : eyes + knock ====================== -->
+<div class="scene" id="s1">
+ <div class="panel" id="s1p2" style="left:30px;top:960px;width:1020px;height:930px">
+  <svg class="art" viewBox="0 0 1000 910" preserveAspectRatio="xMidYMid slice">
+   <rect width="1000" height="910" fill="#4f6fa6"/>
+   <path d="M0 0H1000V330Q500 200 0 330Z" fill="#2a3f78"/>
+   <rect y="150" width="1000" height="320" fill="url(#dotK)" opacity=".28" mask="url(#mTop)"/>
+   <path d="M560 910 Q880 800 1000 420 V910Z" fill="#9be6f7" opacity=".55"/>
+   <path d="M600 910 Q880 820 1000 520 V910Z" fill="url(#dotC)" opacity=".7"/>
+   <path d="M0 520 Q60 760 240 910 H0Z" fill="#253a70"/>
+   <!-- nose + mouth -->
+   <path d="M478 560 Q452 690 488 716 Q520 732 560 706" fill="none" stroke="#06060c" stroke-width="10" stroke-linecap="round"/>
+   <path d="M520 600 Q560 660 548 700 Q530 716 500 712 Q520 680 520 600Z" fill="#2a3f78" opacity=".7"/>
+   <g id="s1mouth" class="tf"><path d="M420 836 Q500 800 580 836 Q500 880 420 836Z" fill="#1a0a14" stroke="#06060c" stroke-width="9"/><path d="M446 832 Q500 814 554 832 Q500 838 446 832Z" fill="#fff"/></g>
+   <!-- eyes inserted by JS -->
+   <g id="e1L" transform="translate(280 440)"></g>
+   <g id="e1R" transform="translate(720 440) scale(-1 1)"></g>
+   <!-- hair -->
+   <path d="M0 0H1000V200 Q930 90 800 240 Q740 70 590 220 Q500 60 400 230 Q310 80 200 250 Q130 120 0 260Z" fill="#06060c"/>
+   <path d="M0 200 Q90 480 40 910 H0Z" fill="#06060c"/>
+   <path d="M1000 160 Q915 470 965 910 H1000Z" fill="#06060c"/>
+   <!-- sweat -->
+   <g id="s1sweat" class="tf"><path d="M880 330 Q912 390 880 410 Q848 390 880 330Z" fill="#d9f7ff" stroke="#06060c" stroke-width="7"/></g>
+   <g stroke="#06060c" stroke-width="6" stroke-linecap="round"><path d="M150 610 l40 -26"/><path d="M178 640 l40 -26"/><path d="M790 584 l40 26"/><path d="M762 614 l40 26"/></g>
+   <rect id="s1flick" width="1000" height="910" fill="#9be6f7" opacity="0"/>
+  </svg>
+ </div>
+ <div class="sfx" id="tuk1" data-r="-10" style="left:560px;top:900px;font-size:120px">ТУК!</div>
+ <div class="sfx" id="tuk2" data-r="8" style="left:40px;top:770px;font-size:136px">ТУК!</div>
+ <div class="sfx" id="tuk3" data-r="-5" style="left:236px;top:1540px;font-size:192px">ТУК!</div>
+ <div class="cap w" id="s1cap" data-r="2" style="left:120px;top:1020px;font-size:54px">В три часа ночи?..</div>
+</div>
+
+<!-- ====================== S2 : hallway ====================== -->
+<div class="scene" id="s2">
+ <div class="panel" style="left:30px;top:30px;width:1020px;height:1860px">
+  <svg class="art" viewBox="0 0 1000 1840" preserveAspectRatio="xMidYMid slice">
+   <g id="s2bg" style="transform-box:view-box;transform-origin:500px 800px">
+    <rect x="-200" y="-200" width="1400" height="2300" fill="#0d1026"/>
+    <path d="M-200 -360 L1200 -360 L650 500 L350 500Z" fill="#0e1230"/>
+    <path d="M-200 -360 L350 500 L350 1060 L-200 2300Z" fill="#1b2350"/>
+    <path d="M1200 -360 L650 500 L650 1060 L1200 2300Z" fill="#161d44"/>
+    <path d="M-200 2300 L350 1060 L650 1060 L1200 2300Z" fill="#0c0f24"/>
+    <g id="s2floor" stroke="#1d2550" stroke-width="5"></g>
+    <rect x="350" y="500" width="300" height="560" fill="#202a5c"/>
+    <path d="M-200 -360 L350 500 L350 1060 L-200 2300" fill="url(#dotK)" opacity=".4"/>
+    <path d="M1200 -360 L650 500 L650 1060 L1200 2300" fill="url(#dotK)" opacity=".5"/>
+    <g fill="none" stroke="#06060c" stroke-width="8" stroke-linejoin="round"><path d="M-200 -360 L350 500 L350 1060 L-200 2300"/><path d="M1200 -360 L650 500 L650 1060 L1200 2300"/><path d="M350 500 H650"/><path d="M350 1060 H650"/></g>
+    <!-- door -->
+    <rect x="386" y="548" width="228" height="512" fill="#06060c"/>
+    <rect x="398" y="560" width="204" height="494" fill="#3a2a22"/>
+    <rect x="398" y="560" width="204" height="494" fill="url(#hatch)" opacity=".25"/>
+    <rect x="420" y="590" width="160" height="180" fill="none" stroke="#06060c" stroke-width="6"/>
+    <rect x="420" y="800" width="160" height="220" fill="none" stroke="#06060c" stroke-width="6"/>
+    <circle cx="424" cy="822" r="11" fill="#b9a36a" stroke="#06060c" stroke-width="5"/>
+    <circle id="s2peepG" class="tf" cx="500" cy="700" r="40" fill="url(#gGlowW)"/>
+    <circle cx="500" cy="700" r="8" fill="#fff3c4" stroke="#06060c" stroke-width="4"/>
+    <!-- light under door -->
+    <path d="M398 1060 L602 1060 L760 1560 L240 1560Z" fill="url(#gSpill)" opacity=".75"/>
+    <path d="M398 1060 L602 1060 L760 1560 L240 1560Z" fill="url(#dotY)" opacity=".28" mask="url(#mTop)"/>
+    <rect x="398" y="1050" width="204" height="12" fill="#ffe7a8"/>
+    <g id="s2feetA" class="tf"><rect x="438" y="1048" width="40" height="15" fill="#06060c"/><path d="M438 1062 L478 1062 L452 1500 L352 1500Z" fill="#0c0f24" opacity=".92"/></g>
+    <g id="s2feetB" class="tf"><rect x="522" y="1048" width="40" height="15" fill="#06060c"/><path d="M522 1062 L562 1062 L648 1500 L548 1500Z" fill="#0c0f24" opacity=".92"/></g>
+    <!-- coats on left wall -->
+    <path d="M150 470 L318 560 L318 588 L150 505Z" fill="#06060c"/>
+    <path d="M196 520 Q150 560 150 700 Q140 960 170 1180 L262 1130 Q280 900 270 720 Q276 610 250 548Z" fill="#06060c"/>
+    <path d="M196 520 Q216 500 250 548" fill="none" stroke="#06060c" stroke-width="10"/>
+    <path d="M280 566 Q262 600 262 700 Q256 880 276 1070 L330 1046 Q338 860 332 720 Q334 640 316 584Z" fill="#090a18"/>
+    <ellipse cx="214" cy="492" rx="50" ry="18" fill="#06060c" transform="rotate(27 214 492)"/>
+    <!-- mirror on right wall -->
+    <path d="M720 640 L860 551 L860 1025 L720 930Z" fill="#2c3a78" stroke="#06060c" stroke-width="9"/>
+    <path d="M740 690 L800 650 L770 860 L740 880Z" fill="#fff" opacity=".12"/>
+    <path d="M700 1040 L900 1180 L900 1230 L700 1076Z" fill="#06060c"/>
+   </g>
+   <!-- girl from behind -->
+   <g id="s2girl" class="tf">
+    <use href="#s2GirlShape" fill="#ffcf70" opacity=".8" transform="translate(0 -9)"/>
+    <use href="#s2GirlShape" fill="#04040a"/>
+    <g transform="translate(-160 44) rotate(10 830 1560)">
+     <circle cx="830" cy="1560" r="210" fill="url(#gGlowC)" opacity=".7"/>
+     <rect x="760" y="1440" width="140" height="260" rx="20" fill="#bff2ff" stroke="#04040a" stroke-width="10"/>
+     <rect x="776" y="1470" width="108" height="16" rx="8" fill="#4f8fb8"/><rect x="776" y="1500" width="80" height="12" rx="6" fill="#7fb9d6"/>
+     <path d="M740 1640 Q760 1600 800 1620 L900 1640 Q930 1700 900 1760 L900 1900 L740 1900Z" fill="#04040a"/>
+    </g>
+   </g>
+   <rect width="1000" height="1840" fill="url(#dotK)" opacity=".3" mask="url(#mVig)"/>
+  </svg>
+ </div>
+ <div class="cap" id="s2cap" data-r="-2" style="left:76px;top:262px;font-size:54px">Только посмотреть<br>в глазок.</div>
+ <svg id="s2bub" class="tf" style="position:absolute;left:470px;top:400px;overflow:visible" width="560" height="330" viewBox="0 0 560 330">
+  <path id="s2bubP" fill="#fff" stroke="#0b0b12" stroke-width="8" stroke-linejoin="round"/>
+  <text x="290" y="128" text-anchor="middle" font-size="50" font-style="italic" fill="#0b0b12">ДОСТАВКА-</text>
+  <text x="290" y="186" text-anchor="middle" font-size="50" font-style="italic" fill="#0b0b12">А-А-А…</text>
+ </svg>
+</div>
+
+<!-- ====================== PEEPHOLE (S3 + S5) ====================== -->
+<div class="scene" id="peep">
+ <div class="panel" style="left:30px;top:30px;width:1020px;height:1860px;background:#000">
+  <svg class="art" viewBox="0 0 1000 1840" preserveAspectRatio="xMidYMid slice">
+   <rect width="1000" height="1840" fill="#020204"/>
+   <clipPath id="peepClip"><circle id="peepC" cx="500" cy="800" r="480"/></clipPath>
+   <g clip-path="url(#peepClip)">
+    <g id="peepWorld" style="transform-box:view-box;transform-origin:500px 800px">
+     <rect x="0" y="300" width="1000" height="560" fill="#c2bd9c"/>
+     <rect x="0" y="300" width="1000" height="560" fill="url(#dotK)" opacity=".16"/>
+     <rect x="0" y="790" width="1000" height="250" fill="#2f6e58"/>
+     <rect x="0" y="782" width="1000" height="14" fill="#173d31"/>
+     <rect x="0" y="790" width="1000" height="250" fill="url(#hatch)" opacity=".14"/>
+     <path d="M0 1040 H1000 V1320 H0Z" fill="#7a6650"/>
+     <g id="peepTiles" stroke="#3d3226" stroke-width="5"></g>
+     <rect x="0" y="1032" width="1000" height="12" fill="#06060c"/>
+     <!-- elevator -->
+     <rect x="96" y="520" width="214" height="524" fill="#06060c"/>
+     <rect x="110" y="534" width="186" height="506" fill="#8792a1"/>
+     <rect x="110" y="534" width="186" height="506" fill="url(#dotK)" opacity=".2"/>
+     <path d="M203 534 V1040" stroke="#06060c" stroke-width="7"/>
+     <rect x="326" y="760" width="34" height="70" fill="#444b55" stroke="#06060c" stroke-width="5"/>
+     <circle cx="343" cy="780" r="7" fill="#e0182a"/>
+     <!-- fuse box + scrawl -->
+     <g transform="rotate(-4 160 700)"><rect x="124" y="650" width="74" height="96" fill="#f3efe0" stroke="#06060c" stroke-width="5"/><path d="M136 674 h50 M136 694 h50 M136 714 h34" stroke="#06060c" stroke-width="5"/></g>
+     <path d="M388 720 q18 -26 36 0 t36 0" fill="none" stroke="#173d31" stroke-width="6" opacity=".5"/>
+     <!-- neighbour door -->
+     <rect x="706" y="500" width="204" height="544" fill="#06060c"/>
+     <rect x="720" y="514" width="176" height="526" fill="#6b4630"/>
+     <rect x="720" y="514" width="176" height="526" fill="url(#hatch)" opacity=".2"/>
+     <rect x="780" y="560" width="56" height="34" fill="#d9c98f" stroke="#06060c" stroke-width="4"/>
+     <text class="fD" x="808" y="587" font-size="24" text-anchor="middle" fill="#06060c">47</text>
+     <circle cx="742" cy="800" r="10" fill="#b9a36a" stroke="#06060c" stroke-width="4"/>
+     <!-- lamp -->
+     <path d="M500 300 V392" stroke="#06060c" stroke-width="6"/>
+     <circle id="peepLampG" class="tf" cx="500" cy="420" r="330" fill="url(#gGlowW)"/>
+     <circle cx="500" cy="418" r="27" fill="#fff7cf" stroke="#06060c" stroke-width="6"/>
+     <!-- courier, far -->
+     <g id="courFar">
+      <ellipse cx="500" cy="1094" rx="170" ry="24" fill="#000" opacity=".5"/>
+      <g transform="translate(-40 114)">
+       <rect x="408" y="500" width="264" height="262" rx="12" fill="#c4122a" stroke="#06060c" stroke-width="8"/>
+       <rect x="408" y="500" width="264" height="44" rx="12" fill="#8c0c1e"/>
+       <use href="#courShape" fill="#0b0b14"/>
+       <path d="M372 800 L436 800 L430 880 L378 880Z" fill="#b98a4e" stroke="#06060c" stroke-width="5"/>
+       <path d="M486 552 L494 690 M594 552 L586 690" stroke="#c4122a" stroke-width="13"/>
+       <g id="courFarHead" style="transform-box:view-box;transform-origin:540px 552px">
+        <path d="M470 552 Q452 440 540 420 Q628 440 610 552Z" fill="#0b0b14"/>
+        <path d="M462 478 Q540 446 618 478 L636 494 Q540 464 444 494Z" fill="#000"/>
+        <path d="M502 514 Q540 548 578 514 Q540 530 502 514Z" fill="#fff"/>
+       </g>
+      </g>
+     </g>
+    </g>
+    <!-- courier, near -->
+    <g id="courNear" style="transform-box:view-box;transform-origin:500px 860px">
+     <rect x="0" y="300" width="1000" height="1040" fill="#05050a" opacity=".5"/>
+     <rect x="40" y="800" width="920" height="600" fill="#a80f24" stroke="#06060c" stroke-width="12"/>
+     <rect x="40" y="800" width="920" height="600" fill="url(#dotK)" opacity=".35"/>
+     <path d="M110 1340 Q60 700 500 500 Q940 700 890 1340Z" fill="#11111b" stroke="#000" stroke-width="12"/>
+     <path d="M150 1010 Q150 690 500 524" fill="none" stroke="#ffe9a0" stroke-width="9" opacity=".8" stroke-linecap="round"/>
+     <path d="M850 1010 Q850 690 520 530" fill="none" stroke="#ffe9a0" stroke-width="6" opacity=".5" stroke-linecap="round"/>
+     <path d="M232 1340 Q190 800 500 720 Q810 800 768 1340Z" fill="#040407"/>
+     <path d="M224 770 Q244 500 500 478 Q756 500 776 770Z" fill="#191924" stroke="#000" stroke-width="12"/>
+     <rect x="448" y="560" width="104" height="104" rx="22" fill="#e0182a" stroke="#000" stroke-width="8"/>
+     <use href="#icoBag" x="470" y="582" width="60" height="60"/>
+     <path d="M160 780 Q500 650 840 780 Q880 812 840 850 Q500 742 160 850 Q120 812 160 780Z" fill="#000"/>
+     <path d="M286 900 Q350 868 420 904 Q352 944 286 900Z" fill="#fff"/>
+     <circle cx="362" cy="903" r="9" fill="#000"/>
+     <g transform="translate(636 912)">
+      <circle r="62" fill="#fff" stroke="#000" stroke-width="6"/>
+      <g stroke="#e0182a" stroke-width="3" fill="none" opacity=".8"><path d="M-58 -12 q20 4 30 14"/><path d="M56 16 q-18 0 -30 -10"/><path d="M-10 58 q4 -20 -4 -30"/></g>
+      <g id="nearPupil" class="tf"><circle r="13" fill="#000"/></g>
+     </g>
+     <path d="M258 1068 Q500 1280 742 1068 Q500 1180 258 1068Z" fill="#fff" stroke="#000" stroke-width="7"/>
+     <g id="nearTeeth" stroke="#000" stroke-width="5"></g>
+    </g>
+    <rect id="peepDark" x="0" y="300" width="1000" height="1040" fill="#000" opacity="0"/>
+    <circle cx="500" cy="800" r="482" fill="url(#gPeepVig)"/>
+   </g>
+   <circle id="peepRing" cx="500" cy="800" r="482" fill="none" stroke="#2b2b33" stroke-width="16"/>
+   <path d="M150 560 A430 430 0 0 1 420 380" fill="none" stroke="#fff" stroke-width="10" opacity=".22" stroke-linecap="round"/>
+  </svg>
+ </div>
+ <!-- inset: her eye at the peephole -->
+ <div class="panel" id="s3inset" data-r="-4" style="left:52px;top:214px;width:430px;height:290px;border-color:#efe6d2;outline:8px solid #0b0b12">
+  <svg class="art" viewBox="0 0 410 270" preserveAspectRatio="xMidYMid slice">
+   <rect width="410" height="270" fill="#141c40"/>
+   <rect width="410" height="270" fill="url(#hatch)" opacity=".35"/>
+   <circle cx="205" cy="135" r="150" fill="url(#gGlowW)"/>
+   <circle cx="205" cy="135" r="112" fill="#f1c9a0" stroke="#06060c" stroke-width="7"/>
+   <g id="e3" transform="translate(205 140) scale(.56)"></g>
+  </svg>
+ </div>
+ <div class="notif" id="s3n1" data-r="-2" style="left:64px;top:1250px;width:870px">
+  <div class="nh"><span class="nic"><svg><use href="#icoBag"/></svg></span>ДОСТАВКА<i>сейчас</i></div>
+  <b>Курьер:</b> Я знаю, что вы дома.
+ </div>
+ <div class="notif" id="s3n2" data-r="1.5" style="left:84px;top:1440px;width:870px">
+  <div class="nh"><span class="nic"><svg><use href="#icoBag"/></svg></span>ДОСТАВКА<i>сейчас</i></div>
+  <b>Курьер:</b> Вижу свет телевизора.
+ </div>
+ <div class="cap" id="s5cap1" data-r="-3" style="left:76px;top:270px;font-size:62px">Тишина.</div>
+ <div class="cap" id="s5cap2" data-r="2" style="left:520px;top:1330px;font-size:72px">Ушёл?..</div>
+ <div class="sfx y" id="s5bz" data-r="-7" style="left:84px;top:1490px;font-size:150px">БЗЗЗ!</div>
+</div>
+
+<!-- ====================== S4 : dark panel ====================== -->
+<div class="scene" id="s4">
+ <div class="panel" id="s4p2" style="left:30px;top:960px;width:1020px;height:930px">
+  <svg class="art" viewBox="0 0 1000 910" preserveAspectRatio="xMidYMid slice">
+   <rect width="1000" height="910" fill="#03030a"/>
+   <circle id="s4glow" class="tf" cx="500" cy="1010" r="680" fill="url(#gGlowC)" opacity=".8"/>
+   <rect width="1000" height="910" fill="url(#dotK)" opacity=".5" mask="url(#mTop)"/>
+   <g id="s4face" fill="none" stroke="#7fe9ff" stroke-width="7" stroke-linecap="round" opacity=".5">
+    <path d="M478 560 Q452 690 488 716 Q520 732 560 706"/><path d="M420 836 Q500 800 580 836 Q500 880 420 836Z"/>
+   </g>
+   <g id="e4L" transform="translate(280 440)"></g>
+   <g id="e4R" transform="translate(720 440) scale(-1 1)"></g>
+  </svg>
+ </div>
+ <div class="notif" id="s4n" data-r="-2" style="left:76px;top:1040px;width:870px">
+  <div class="nh"><span class="nic"><svg><use href="#icoBag"/></svg></span>ДОСТАВКА<i>сейчас</i></div>
+  <b>Курьер:</b> Так лучше.
+  <svg viewBox="0 0 60 60" style="width:66px;height:66px;vertical-align:-12px;margin-left:8px"><circle cx="30" cy="30" r="25" fill="#ffd53d" stroke="#0b0b12" stroke-width="5"/><circle cx="21" cy="24" r="4" fill="#0b0b12"/><circle cx="39" cy="24" r="4" fill="#0b0b12"/><path d="M16 34 Q30 50 44 34" fill="none" stroke="#0b0b12" stroke-width="5" stroke-linecap="round"/></svg>
+ </div>
+</div>
+
+<!-- ====================== S6 : delivered ====================== -->
+<div class="scene" id="s6" style="background:#020204">
+ <svg id="s6bgsvg" style="position:absolute;inset:0;filter:url(#boil)" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <g id="s6rays" fill="#5c0911" class="tf" style="transform-box:view-box;transform-origin:540px 960px"></g>
+  <rect width="1080" height="1920" fill="url(#dotR)" opacity=".3" mask="url(#mVig)"/>
+ </svg>
+ <div id="s6phone" data-r="3">
+  <div id="s6scr">
+   <div class="brand"><svg><use href="#icoBag"/></svg>ДОСТАВКА</div>
+   <svg id="s6check" class="tf" width="250" height="250" viewBox="0 0 250 250" style="margin-top:34px">
+    <circle id="s6cc" cx="125" cy="125" r="104" fill="#27b35a" stroke="#0b0b12" stroke-width="12"/>
+    <path d="M72 128 L110 166 L182 88" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+   </svg>
+   <div id="s6ok">ЗАКАЗ<br>ДОСТАВЛЕН</div>
+   <div id="s6where">Курьер оставил заказ:</div>
+   <div id="s6stamp" data-r="-5">ВНУТРИ<br>КВАРТИРЫ</div>
+   <div id="s6thanks">Спасибо, что выбираете нас!</div>
+   <div id="s6flash"></div>
+  </div>
+ </div>
+</div>
+
+<!-- ====================== S7 : behind you ====================== -->
+<div class="scene" id="s7">
+ <div class="panel" style="left:30px;top:30px;width:1020px;height:1860px">
+  <svg class="art" id="s7art" viewBox="0 0 1000 1840" preserveAspectRatio="xMidYMid slice">
+   <rect width="1000" height="1840" fill="#05060d"/>
+   <path d="M0 0 L1000 0 L730 300 L330 300Z" fill="#070813"/>
+   <path d="M0 0 L330 300 L330 980 L0 1500Z" fill="#0b0d1e"/>
+   <path d="M1000 0 L730 300 L730 980 L1000 1500Z" fill="#090b19"/>
+   <path d="M0 1500 L330 980 L730 980 L1000 1500 V1840 H0Z" fill="#06070f"/>
+   <!-- moonlit room through doorway -->
+   <rect x="330" y="300" width="400" height="680" fill="#1c2c5c"/>
+   <rect x="330" y="300" width="400" height="680" fill="url(#dotK)" opacity=".3"/>
+   <rect x="486" y="350" width="212" height="560" fill="#3d5cab" stroke="#06060c" stroke-width="8"/>
+   <path d="M592 350 V910 M486 600 H698" stroke="#06060c" stroke-width="7"/>
+   <circle cx="640" cy="440" r="34" fill="#e8f3ff"/>
+   <path d="M486 910 L698 910 L790 1100 L330 1100 L330 1010Z" fill="#3d5cab" opacity=".35"/>
+   <g id="s7curt" style="transform-box:view-box;transform-origin:486px 350px">
+    <path d="M470 340 Q520 420 480 520 Q440 640 500 760 Q540 850 470 930 L400 930 Q430 800 400 660 Q380 500 410 340Z" fill="#b7c9f2" opacity=".8" stroke="#06060c" stroke-width="5"/>
+    <path d="M436 360 Q470 500 430 640 Q420 780 450 900" fill="none" stroke="#06060c" stroke-width="4" opacity=".5"/>
+   </g>
+   <g fill="none" stroke="#000" stroke-width="10"><rect x="330" y="300" width="400" height="680"/><path d="M0 0 L330 300 M1000 0 L730 300 M0 1500 L330 980 M1000 1500 L730 980"/></g>
+   <!-- courier -->
+   <clipPath id="s7clip"><rect id="s7clipR" x="-800" y="-800" width="1530" height="3400"/></clipPath>
+   <g clip-path="url(#s7clip)">
+    <g id="s7cour" style="transform-box:view-box;transform-origin:540px 980px">
+     <rect id="s7bag" x="398" y="492" width="284" height="270" rx="12" fill="#14040a" stroke="#e0182a" stroke-width="0"/>
+     <use href="#courShape" fill="#010103"/>
+     <g id="s7rim" opacity="0"><use href="#courShape" fill="none" stroke="#e0182a" stroke-width="2.5"/><rect x="398" y="492" width="284" height="270" rx="12" fill="none" stroke="#e0182a" stroke-width="2.5"/></g>
+     <use href="#courShape" fill="#010103" transform="translate(0 2)"/>
+     <g id="s7grin" class="tf"><path d="M498 512 Q540 552 582 512 Q540 532 498 512Z" fill="#fff"/><path d="M512 518 v10 M526 522 v12 M540 524 v13 M554 522 v12 M568 518 v10" stroke="#010103" stroke-width="1.6"/></g>
+     <g id="s7eyes"><circle id="s7eyeA" class="tf" cx="518" cy="497" r="6.5" fill="#fff"/><circle id="s7eyeB" class="tf" cx="562" cy="497" r="6.5" fill="#fff"/><circle cx="518" cy="497" r="1.6" fill="#000"/><circle cx="562" cy="497" r="1.6" fill="#000"/></g>
+    </g>
+   </g>
+   <!-- girl -->
+   <g id="s7girl" class="tf">
+    <circle id="s7glowB" cx="460" cy="1760" r="560" fill="url(#gGlowC)" opacity=".55"/>
+    <path d="M205 1520 Q140 1260 214 1050 Q270 880 460 862 Q650 880 706 1050 Q780 1260 715 1520 Q600 1580 460 1580 Q320 1580 205 1520Z" fill="#05050b"/>
+    <circle cx="566" cy="852" r="96" fill="#05050b"/>
+    <path d="M512 800 Q560 770 610 800" fill="none" stroke="#3d5cab" stroke-width="6" stroke-linecap="round"/>
+    <path d="M60 1840 Q80 1650 250 1590 L390 1548 Q460 1610 530 1548 L670 1590 Q840 1650 860 1840Z" fill="#3a2a70" stroke="#05050b" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M60 1840 Q80 1650 250 1590 L390 1548 Q460 1610 530 1548 L670 1590 Q840 1650 860 1840Z" fill="url(#dotC)" opacity=".5" mask="url(#mBot)"/>
+    <path d="M388 1400 L388 1556 Q460 1616 532 1556 L532 1400Z" fill="url(#gNeck)" stroke="#05050b" stroke-width="8"/>
+    <path d="M388 1440 Q460 1500 532 1440 L532 1400 L388 1400Z" fill="#131d44"/>
+    <path id="s7face" d="M268 1110 Q262 962 460 952 Q658 962 652 1110 Q652 1296 572 1386 Q512 1448 460 1448 Q408 1448 348 1386 Q268 1296 268 1110Z" fill="url(#gFace)" stroke="#05050b" stroke-width="10"/>
+    <clipPath id="s7faceC"><path d="M268 1110 Q262 962 460 952 Q658 962 652 1110 Q652 1296 572 1386 Q512 1448 460 1448 Q408 1448 348 1386 Q268 1296 268 1110Z"/></clipPath>
+    <g clip-path="url(#s7faceC)">
+     <rect x="260" y="940" width="400" height="300" fill="url(#dotK)" opacity=".4" mask="url(#mTop)"/>
+     <path d="M300 1280 Q340 1400 460 1440 Q580 1400 620 1280 Q560 1380 460 1392 Q360 1380 300 1280Z" fill="#e8fbff" opacity=".75"/>
+     <path d="M430 1262 Q460 1290 492 1262 Q480 1284 460 1286 Q440 1284 430 1262Z" fill="#e8fbff"/>
+    </g>
+    <g id="e7L" transform="translate(362 1168) scale(.5)"></g>
+    <g id="e7R" transform="translate(558 1168) scale(-.5 .5)"></g>
+    <path d="M454 1196 Q440 1250 458 1262 Q476 1268 490 1256" fill="none" stroke="#05050b" stroke-width="7" stroke-linecap="round"/>
+    <g id="s7mouth" class="tf"><ellipse cx="462" cy="1346" rx="36" ry="27" fill="#1a0812" stroke="#05050b" stroke-width="8"/><path d="M436 1334 Q462 1324 488 1334 Q462 1340 436 1334Z" fill="#fff"/></g>
+    <path d="M258 1120 Q244 934 460 926 Q676 934 662 1120 Q646 1018 566 990 Q596 1046 574 1084 Q524 1004 434 990 Q454 1040 422 1088 Q392 1014 322 1004 Q280 1046 258 1120Z" fill="#05050b"/>
+    <g id="s7sweat" class="tf"><path d="M610 1210 Q630 1250 610 1264 Q590 1250 610 1210Z" fill="#e8fbff" stroke="#05050b" stroke-width="5"/><path d="M300 1250 Q316 1282 300 1294 Q284 1282 300 1250Z" fill="#e8fbff" stroke="#05050b" stroke-width="5"/></g>
+    <!-- phone + hands -->
+    <rect x="352" y="1700" width="216" height="200" rx="26" fill="#0b0b12" stroke="#000" stroke-width="10"/>
+    <rect x="352" y="1692" width="216" height="14" rx="7" fill="#d8f8ff"/>
+    <path d="M300 1840 Q300 1740 352 1730 L372 1760 L372 1840Z M620 1840 Q620 1740 568 1730 L548 1760 L548 1840Z" fill="#5f86bf" stroke="#05050b" stroke-width="8"/>
+   </g>
+   <!-- fingers creeping round her head -->
+   <g id="s7hand" class="tf" fill="#010103" stroke="#e0182a" stroke-width="5" stroke-linejoin="round"><path d="M808 1098 Q708 1095 624 1110 Q598 1122 624 1134 Q708 1149 808 1146Z"/><path d="M726 1098 q-9 24 0 48" fill="none" stroke-width="3" opacity=".7"/><path d="M782 1156 Q682 1153 598 1168 Q572 1180 598 1192 Q682 1207 782 1204Z"/><path d="M700 1156 q-9 24 0 48" fill="none" stroke-width="3" opacity=".7"/><path d="M788 1214 Q688 1211 604 1226 Q578 1238 604 1250 Q688 1265 788 1262Z"/><path d="M706 1214 q-9 24 0 48" fill="none" stroke-width="3" opacity=".7"/><path d="M812 1272 Q712 1269 628 1284 Q602 1296 628 1308 Q712 1323 812 1320Z"/><path d="M730 1272 q-9 24 0 48" fill="none" stroke-width="3" opacity=".7"/></g>
+   <rect width="1000" height="1840" fill="url(#dotK)" opacity=".4" mask="url(#mVig)"/>
+   <rect id="s7red" width="1000" height="1840" fill="#e0182a" opacity="0" style="mix-blend-mode:multiply"/>
+  </svg>
+ </div>
+ <div id="s7creak" style="position:absolute;left:56px;top:330px"></div>
+ <div class="notif" id="s7n" data-r="-2" style="left:70px;top:1452px;width:860px">
+  <div class="nh"><span class="nic"><svg><use href="#icoBag"/></svg></span>ДОСТАВКА<i>сейчас</i></div>
+  <b>Курьер:</b> Обернись.
+ </div>
+</div>
+
+<!-- ====================== S8 : end card ====================== -->
+<div class="scene" id="s8" style="background:#020204">
+ <svg id="s8burstS" style="position:absolute;inset:0;filter:url(#boil)" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <g id="s8burstG" class="tf" style="transform-box:view-box;transform-origin:540px 880px"><path id="s8burst" fill="#e0182a" stroke="#fff" stroke-width="10" stroke-linejoin="round"/><path id="s8burst2" fill="#020204"/></g>
+ </svg>
+ <div class="sfx wt" id="s8scream" data-r="-6" style="left:0;width:1080px;text-align:center;top:770px;font-size:196px;letter-spacing:0;-webkit-text-stroke:0;text-shadow:9px 11px 0 #0b0b12;font-family:Wet,sans-serif">ААА-А!</div>
+ <div id="s8card" data-r="-2">
+  <div class="brand"><svg><use href="#icoBag"/></svg>ДОСТАВКА</div>
+  <div id="s8q">ОЦЕНИТЕ<br>КУРЬЕРА</div>
+  <div id="s8stars"></div>
+  <div id="s8next">Курьер уже едет<br>к следующему клиенту.</div>
+ </div>
+ <div id="s8you">К ТЕБЕ.</div>
+ <div class="cap" id="s8cta1" data-r="-3" style="left:150px;top:1400px;font-size:76px">А ты бы открыл?</div>
+ <div class="cap w" id="s8cta2" data-r="2" style="left:236px;top:1540px;font-size:46px">Пиши в комментариях</div>
+</div>
+
+<div id="ht"></div>
+<svg id="grain" width="1080" height="1920"><rect width="1080" height="1920" filter="url(#grainF)"/></svg>
+<div id="vigAll"></div>
+</div>
+</div>
+<audio id="snd" src="out/soundtrack.wav" preload="auto"></audio>
+<script src="film.js"></script>
+</body>
+</html>
