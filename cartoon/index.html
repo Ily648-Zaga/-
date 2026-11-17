@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Отряд эпидемиологов — мультфильм</title>
+<style>
+  html,body{margin:0;height:100%;background:#111;display:flex;align-items:center;justify-content:center}
+  canvas{max-width:100vw;max-height:100vh;background:#fff}
+</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="720"></canvas>
+<script>
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const W = 1280, H = 720, PI = Math.PI;
+const FONT = '"DejaVu Sans", "Liberation Sans", Arial, sans-serif';
+
+/* ---------- helpers ---------- */
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = k => { k = clamp(k); return k * k * (3 - 2 * k); };
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const backOut = k => { k = clamp(k); const c = 1.70158; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+function rnd(seed) { const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function text(s, x, y, size, color, opt = {}) {
+  g.font = `${opt.weight || 'bold'} ${size}px ${FONT}`;
+  g.textAlign = opt.align || 'center'; g.textBaseline = opt.base || 'middle';
+  if (opt.stroke) { g.lineWidth = opt.sw || 8; g.strokeStyle = opt.stroke; g.lineJoin = 'round'; g.strokeText(s, x, y); }
+  g.fillStyle = color; g.fillText(s, x, y);
+}
+
+/* ---------- the team (8 врачей-эпидемиологов) ---------- */
+const TEAM = [
+  { id: 0, g: 'm', skin: '#f6cdb3', hair: '#e2b765', style: 'short', inner: '#fbfbf6', pants: '#3b4252' },
+  { id: 1, g: 'm', skin: '#f3c9ad', hair: '#3a2a22', style: 'short', glasses: 'round', beard: true, inner: '#2c3a55', pants: '#2e3440' },
+  { id: 2, g: 'm', skin: '#e9b98f', hair: '#17120f', style: 'thick', inner: '#f4f4f4', pants: '#2e3440' },
+  { id: 3, g: 'f', skin: '#f8d3bd', hair: '#c9895a', style: 'long', inner: '#5b3a2a', pants: '#3b4252' },
+  { id: 4, g: 'f', skin: '#f6cfb6', hair: '#9a6f4b', style: 'long', inner: '#ffffff', pants: '#2e3440' },
+  { id: 5, g: 'f', skin: '#f7d2bc', hair: '#7a3526', style: 'long', glasses: 'cat', inner: '#1c1c1f', pants: '#5d86b8' },
+  { id: 6, g: 'f', skin: '#f1c6a6', hair: '#141013', style: 'long', inner: '#ffffff', pants: '#5d86b8', watch: true },
+  { id: 7, g: 'f', skin: '#f8d6c3', hair: '#7b4a2c', style: 'wavy', glasses: 'round', inner: '#27314d', pants: '#22262e' },
+];
+
+/* draw one character. (x,y) = feet. o: {s, arms, mouth, walk, item, t, look, jump} */
+function person(p, x, y, o = {}) {
+  const s = o.s || 1, t = o.t || 0;
+  const bob = Math.sin(t * 2.2 + p.id * 1.3) * 1.5 + (o.walk ? Math.abs(Math.sin(t * 9 + p.id)) * -6 : 0);
+  g.save(); g.translate(x, y - (o.jump || 0)); g.scale(s, s);
+  // shadow
+  g.save(); g.translate(0, (o.jump || 0) / s); g.fillStyle = 'rgba(0,0,0,.18)';
+  g.beginPath(); g.ellipse(0, 2, 44, 9, 0, 0, 2 * PI); g.fill(); g.restore();
+  g.translate(0, bob);
+  const hy = -158, r = 36; // head
+  g.lineCap = 'round'; g.lineJoin = 'round';
+
+  // long hair (back)
+  if (p.g === 'f') {
+    g.fillStyle = p.hair; g.beginPath();
+    const len = p.style === 'wavy' ? -52 : -58;
+    g.moveTo(-r - 5, hy);
+    if (p.style === 'wavy') {
+      for (let i = 0; i <= 10; i++) { const yy = lerp(hy, len, i / 10); g.lineTo(-r - 7 - Math.sin(i * 1.5) * 6 - i * 0.8, yy); }
+      for (let i = 10; i >= 0; i--) { const yy = lerp(hy, len, i / 10); g.lineTo(r + 7 + Math.sin(i * 1.5) * 6 + i * 0.8, yy); }
+    } else {
+      g.lineTo(-r - 9, len); g.quadraticCurveTo(0, len + 10, r + 9, len); g.lineTo(r + 5, hy);
+    }
+    g.closePath(); g.fill();
+  }
+
+  // legs
+  const sw = o.walk ? Math.sin(t * 9 + p.id) * 13 : 0;
+  g.strokeStyle = p.pants; g.lineWidth = 17;
+  g.beginPath(); g.moveTo(-12, -44); g.lineTo(-12 + sw, -8); g.moveTo(12, -44); g.lineTo(12 - sw, -8); g.stroke();
+  g.fillStyle = '#20232b';
+  g.beginPath(); g.ellipse(-12 + sw + 3, -3, 14, 7, 0, 0, 2 * PI); g.ellipse(12 - sw + 3, -3, 14, 7, 0, 0, 2 * PI); g.fill();
+
+  // coat
+  g.fillStyle = '#fdfefe'; g.strokeStyle = '#b9c6d6'; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(-27, -120); g.quadraticCurveTo(0, -128, 27, -120);
+  g.lineTo(35, -36); g.quadraticCurveTo(0, -28, -35, -36); g.closePath(); g.fill(); g.stroke();
+  // inner + collar
+  g.fillStyle = p.inner; g.beginPath(); g.moveTo(-11, -123); g.lineTo(11, -123); g.lineTo(0, -98); g.closePath(); g.fill();
+  g.strokeStyle = '#b9c6d6'; g.beginPath(); g.moveTo(-12, -124); g.lineTo(0, -98); g.lineTo(12, -124); g.moveTo(0, -98); g.lineTo(0, -34); g.stroke();
+  g.fillStyle = '#8f9bb0'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(5, -86 + i * 18, 2.2, 0, 2 * PI); g.fill(); }
+  // pocket
+  g.strokeStyle = '#ccd6e2'; g.strokeRect(-25, -64, 15, 15);
+
+  // arms
+  const arms = o.arms || 'down';
+  const hand = (hx, hyy) => { g.fillStyle = p.skin; g.beginPath(); g.arc(hx, hyy, 8, 0, 2 * PI); g.fill(); };
+  const arm = (sx, sy, ex, ey, bend = 0) => {
+    g.strokeStyle = '#b9c6d6'; g.lineWidth = 19; g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo((sx + ex) / 2 + bend, (sy + ey) / 2 + Math.abs(bend) * 0.3, ex, ey); g.stroke();
+    g.strokeStyle = '#fdfefe'; g.lineWidth = 15; g.stroke(); hand(ex, ey);
+  };
+  const wv = Math.sin(t * 7 + p.id) * 8;
+  let itemPos = null;
+  if (arms === 'down') { arm(-29, -112, -36, -58, -4); arm(29, -112, 36, -58, 4); }
+  else if (arms === 'up') { arm(-29, -112, -56 + wv, -182, -8); arm(29, -112, 56 - wv, -182, 8); }
+  else if (arms === 'crossed') {
+    arm(-29, -112, 16, -84, -22); arm(29, -112, -16, -78, 22);
+    if (p.watch) { g.fillStyle = '#222'; rr(-22, -86, 10, 12, 3); g.fill(); }
+  }
+  else if (arms === 'point') { arm(-29, -112, -36, -58, -4); arm(29, -112, 74, -128 + wv * 0.3, 2); }
+  else if (arms === 'hold') { arm(-29, -112, -36, -58, -4); arm(29, -112, 52, -100, 10); itemPos = [52, -100]; }
+  else if (arms === 'wave') { arm(-29, -112, -36, -58, -4); arm(29, -112, 58 + wv, -180, 8); }
+  else if (arms === 'think') { arm(-29, -112, -36, -58, -4); arm(29, -112, 18, -128, 26); }
+
+  // neck + head
+  g.fillStyle = p.skin; rr(-8, -132, 16, 14, 4); g.fill();
+  g.beginPath(); g.arc(0, hy, r, 0, 2 * PI); g.fill();
+  g.beginPath(); g.arc(-r, hy + 4, 6, 0, 2 * PI); g.arc(r, hy + 4, 6, 0, 2 * PI); g.fill();
+  // beard
+  if (p.beard) { g.fillStyle = 'rgba(58,42,34,.38)'; g.beginPath(); g.arc(0, hy, r, 0.12 * PI, 0.88 * PI); g.quadraticCurveTo(0, hy + 2, r * Math.cos(0.12 * PI), hy + r * Math.sin(0.12 * PI)); g.fill(); }
+  // cheeks
+  g.fillStyle = 'rgba(240,120,120,.28)'; g.beginPath(); g.arc(-21, hy + 14, 7, 0, 2 * PI); g.arc(21, hy + 14, 7, 0, 2 * PI); g.fill();
+  // eyes
+  const look = o.look || 0, blink = ((t + p.id * 0.7) % 3.4) < 0.12;
+  g.fillStyle = '#23242b'; g.strokeStyle = '#23242b'; g.lineWidth = 3;
+  for (const ex of [-13, 13]) {
+    if (blink) { g.beginPath(); g.moveTo(ex - 5, hy + 3); g.lineTo(ex + 5, hy + 3); g.stroke(); }
+    else {
+      g.beginPath(); g.ellipse(ex + look * 2, hy + 3, 4.4, 5.6, 0, 0, 2 * PI); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(ex + look * 2 + 1.5, hy + 1, 1.6, 0, 2 * PI); g.fill(); g.fillStyle = '#23242b';
+    }
+  }
+  // brows
+  g.lineWidth = 2.6; g.strokeStyle = p.hair === '#e2b765' ? '#b08a45' : p.hair;
+  const bd = o.mouth === 'serious' ? 3 : 0;
+  g.beginPath(); g.moveTo(-20, hy - 9 - bd * 0.2); g.lineTo(-7, hy - 10 + bd); g.moveTo(20, hy - 9 - bd * 0.2); g.lineTo(7, hy - 10 + bd); g.stroke();
+  // mouth
+  g.strokeStyle = '#8a3b3b'; g.lineWidth = 3; g.beginPath();
+  const m = o.mouth || 'smile';
+  if (m === 'smile') { g.arc(0, hy + 14, 9, 0.15 * PI, 0.85 * PI); g.stroke(); }
+  else if (m === 'big') { g.fillStyle = '#8a3b3b'; g.arc(0, hy + 15, 10, 0, PI); g.closePath(); g.fill(); }
+  else if (m === 'o') { g.fillStyle = '#8a3b3b'; g.ellipse(0, hy + 20, 5, 7, 0, 0, 2 * PI); g.fill(); }
+  else { g.moveTo(-6, hy + 21); g.lineTo(6, hy + 21); g.stroke(); }
+  // lips tint for women
+  // hair front
+  g.fillStyle = p.hair; g.beginPath();
+  if (p.g === 'f') {
+    g.moveTo(-r - 5, hy + 10); g.arc(0, hy, r + 5, PI * 0.95, PI * 0.05 + 2 * PI * 0, false);
+    g.lineTo(r + 5, hy + 10); g.quadraticCurveTo(r * 0.75, hy - r * 0.45, 0, hy - r * 0.78);
+    g.quadraticCurveTo(-r * 0.75, hy - r * 0.45, -r - 5, hy + 10);
+  } else if (p.style === 'thick') {
+    g.moveTo(-r - 3, hy - 4); g.bezierCurveTo(-r - 10, hy - r - 26, r + 12, hy - r - 28, r + 3, hy - 4);
+    g.quadraticCurveTo(r * 0.5, hy - r * 0.62, 0, hy - r * 0.55); g.quadraticCurveTo(-r * 0.6, hy - r * 0.5, -r - 3, hy - 4);
+  } else {
+    g.moveTo(-r - 2, hy - 6); g.bezierCurveTo(-r - 4, hy - r - 16, r + 6, hy - r - 18, r + 2, hy - 6);
+    g.quadraticCurveTo(r * 0.4, hy - r * 0.75, -r * 0.2, hy - r * 0.6); g.quadraticCurveTo(-r * 0.7, hy - r * 0.55, -r - 2, hy - 6);
+  }
+  g.closePath(); g.fill();
+  // glasses
+  if (p.glasses) {
+    g.lineWidth = 2.6; g.strokeStyle = p.glasses === 'cat' ? '#c8a04a' : '#3c3f4a';
+    g.fillStyle = 'rgba(200,230,255,.25)';
+    for (const ex of [-13, 13]) {
+      g.beginPath();
+      if (p.glasses === 'cat') { g.ellipse(ex, hy + 3, 11.5, 8.5, ex < 0 ? 0.18 : -0.18, 0, 2 * PI); }
+      else g.arc(ex, hy + 3, 10.5, 0, 2 * PI);
+      g.fill(); g.stroke();
+    }
+    g.beginPath(); g.moveTo(-3, hy + 2); g.lineTo(3, hy + 2); g.moveTo(-24, hy + 1); g.lineTo(-r, hy - 1); g.moveTo(24, hy + 1); g.lineTo(r, hy - 1); g.stroke();
+  }
+  // item in hand
+  if (itemPos && o.item) drawItem(o.item, itemPos[0], itemPos[1], t);
+  g.restore();
+}
+
+function drawItem(kind, x, y, t) {
+  g.save(); g.translate(x, y);
+  if (kind === 'magnifier') {
+    g.strokeStyle = '#6b4a2e'; g.lineWidth = 7; g.beginPath(); g.moveTo(0, 0); g.lineTo(14, -20); g.stroke();
+    g.fillStyle = 'rgba(190,230,255,.55)'; g.strokeStyle = '#4a5568'; g.lineWidth = 5;
+    g.beginPath(); g.arc(24, -36, 19, 0, 2 * PI); g.fill(); g.stroke();
+  } else if (kind === 'clipboard') {
+    g.rotate(-0.15); g.fillStyle = '#b98953'; rr(-6, -38, 34, 44, 4); g.fill();
+    g.fillStyle = '#fff'; g.fillRect(-2, -32, 26, 34); g.fillStyle = '#7b8794'; rr(4, -42, 14, 8, 2); g.fill();
+    g.strokeStyle = '#9aa7b8'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(2, -26 + i * 7); g.lineTo(20, -26 + i * 7); g.stroke(); }
+  } else if (kind === 'syringe') {
+    g.rotate(-0.6); g.fillStyle = '#d9f1ff'; g.strokeStyle = '#4a5568'; g.lineWidth = 2.5;
+    rr(0, -7, 42, 14, 3); g.fill(); g.stroke(); g.fillStyle = '#5cc8f2'; g.fillRect(14, -5, 26, 10);
+    g.beginPath(); g.moveTo(42, 0); g.lineTo(62, 0); g.moveTo(0, 0); g.lineTo(-12, 0); g.moveTo(-12, -8); g.lineTo(-12, 8); g.stroke();
+  } else if (kind === 'soap') {
+    g.fillStyle = '#ff9ec4'; rr(-8, -26, 34, 22, 9); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; rr(-2, -22, 14, 5, 3); g.fill();
+    for (let i = 0; i < 4; i++) { const k = (t * 0.8 + i * 0.25) % 1; g.strokeStyle = `rgba(120,190,255,${1 - k})`; g.lineWidth = 2; g.beginPath(); g.arc(10 + Math.sin(i * 2.4) * 22, -34 - k * 60, 5 + i * 2, 0, 2 * PI); g.stroke(); }
+  } else if (kind === 'tube') {
+    g.rotate(0.1); g.fillStyle = 'rgba(210,235,255,.8)'; g.strokeStyle = '#4a5568'; g.lineWidth = 2.5;
+    rr(0, -44, 14, 46, 7); g.fill(); g.stroke(); g.fillStyle = '#7bd66f'; rr(2, -22, 10, 22, 5); g.fill(); g.fillStyle = '#e25555'; g.fillRect(-2, -48, 18, 7);
+  }
+  g.restore();
+}
+
+/* virus villain */
+function virus(x, y, r, t, mood = 'evil', color = '#63c24f') {
+  g.save(); g.translate(x, y); g.rotate(Math.sin(t * 2 + x) * 0.15);
+  const dark = color === '#63c24f' ? '#3e8f31' : '#8a3fa8';
+  g.strokeStyle = dark; g.lineWidth = r * 0.14; g.fillStyle = dark;
+  for (let i = 0; i < 10; i++) {
+    const a = i * PI / 5 + t * 0.6, rx = Math.cos(a), ry = Math.sin(a);
+    g.beginPath(); g.moveTo(rx * r, ry * r); g.lineTo(rx * r * 1.38, ry * r * 1.38); g.stroke();
+    g.beginPath(); g.arc(rx * r * 1.42, ry * r * 1.42, r * 0.13, 0, 2 * PI); g.fill();
+  }
+  g.fillStyle = color; g.beginPath(); g.arc(0, 0, r, 0, 2 * PI); g.fill(); g.lineWidth = r * 0.08; g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.arc(-r * 0.35, -r * 0.4, r * 0.3, 0, 2 * PI); g.fill();
+  // face
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(-r * 0.33, -r * 0.1, r * 0.22, 0, 2 * PI); g.arc(r * 0.33, -r * 0.1, r * 0.22, 0, 2 * PI); g.fill();
+  g.fillStyle = '#1d1d1d'; g.beginPath(); g.arc(-r * 0.3, -r * 0.07, r * 0.1, 0, 2 * PI); g.arc(r * 0.36, -r * 0.07, r * 0.1, 0, 2 * PI); g.fill();
+  g.strokeStyle = '#1d1d1d'; g.lineWidth = r * 0.09; g.lineCap = 'round'; g.beginPath();
+  if (mood === 'evil') {
+    g.moveTo(-r * 0.6, -r * 0.42); g.lineTo(-r * 0.12, -r * 0.26); g.moveTo(r * 0.6, -r * 0.42); g.lineTo(r * 0.12, -r * 0.26); g.stroke();
+    g.beginPath(); g.arc(0, r * 0.25, r * 0.38, 0.1 * PI, 0.9 * PI); g.stroke();
+  } else {
+    g.moveTo(-r * 0.6, -r * 0.3); g.lineTo(-r * 0.12, -r * 0.44); g.moveTo(r * 0.6, -r * 0.3); g.lineTo(r * 0.12, -r * 0.44); g.stroke();
+    g.fillStyle = '#1d1d1d'; g.beginPath(); g.ellipse(0, r * 0.45, r * 0.2, r * 0.26, 0, 0, 2 * PI); g.fill();
+    g.fillStyle = '#9ad8ff'; g.beginPath(); g.ellipse(r * 0.75, -r * 0.55, r * 0.09, r * 0.16, 0.3, 0, 2 * PI); g.fill();
+  }
+  g.restore();
+}
+
+function caption(s, a) {
+  if (a <= 0) return;
+  g.save(); g.globalAlpha = clamp(a);
+  g.font = `bold 34px ${FONT}`; const w = Math.min(W - 60, g.measureText(s).width + 70);
+  g.fillStyle = 'rgba(20,30,50,.82)'; rr(W / 2 - w / 2, H - 92, w, 64, 32); g.fill();
+  text(s, W / 2, H - 59, 34, '#fff');
+  g.restore();
+}
+const capA = (t, a, b) => Math.min(prog(t, a, a + 0.5), 1 - prog(t, b - 0.5, b));
+
+/* ---------- backgrounds ---------- */
+function stairs() {
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#f1e3c4'); gr.addColorStop(1, '#d9c7a2');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  // window light
+  g.fillStyle = '#fffdf2'; g.beginPath(); g.moveTo(820, 0); g.lineTo(960, 0); g.lineTo(900, 150); g.lineTo(790, 150); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,253,230,.35)'; g.beginPath(); g.moveTo(790, 150); g.lineTo(900, 150); g.lineTo(1000, 720); g.lineTo(620, 720); g.closePath(); g.fill();
+  g.fillStyle = '#e6d5ae'; g.fillRect(60, 60, 330, 120); g.strokeStyle = '#cdbb92'; g.lineWidth = 4; g.strokeRect(60, 60, 330, 120);
+  // steps
+  for (let i = 0; i < 12; i++) {
+    const y = 250 + i * 42, w = 760 + i * 46;
+    g.fillStyle = i % 2 ? '#3b3e45' : '#474a52'; g.fillRect(W / 2 - w / 2, y, w, 44);
+    g.fillStyle = '#5a5e68'; g.fillRect(W / 2 - w / 2, y, w, 6);
+  }
+  g.fillStyle = '#b9a67d'; g.fillRect(0, 0, 40, H); g.fillRect(W - 40, 0, 40, H);
+}
+function sky(top = '#8fd3ff', bot = '#e6f7ff') {
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, top); gr.addColorStop(1, bot); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+}
+function cloud(x, y, s) { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(x, y, 30 * s, 0, 2 * PI); g.arc(x + 36 * s, y - 14 * s, 38 * s, 0, 2 * PI); g.arc(x + 80 * s, y, 30 * s, 0, 2 * PI); g.arc(x + 40 * s, y + 10 * s, 34 * s, 0, 2 * PI); g.fill(); }
+function house(x, y, w, h, col, roof) {
+  g.fillStyle = col; g.fillRect(x, y - h, w, h);
+  g.fillStyle = roof; g.beginPath(); g.moveTo(x - 14, y - h); g.lineTo(x + w / 2, y - h - 60); g.lineTo(x + w + 14, y - h); g.closePath(); g.fill();
+  g.fillStyle = '#fff6c9'; const n = Math.floor(w / 60);
+  for (let i = 0; i < n; i++) for (let j = 0; j < Math.floor(h / 70); j++) { rr(x + 18 + i * (w - 36) / n, y - h + 22 + j * 66, 34, 38, 4); g.fill(); }
+  g.fillStyle = '#7a4f33'; rr(x + w / 2 - 16, y - 54, 32, 54, 4); g.fill();
+}
+function well(x, y) {
+  g.fillStyle = '#8d8f98'; rr(x - 46, y - 56, 92, 56, 8); g.fill();
+  g.strokeStyle = '#6f7178'; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x - 46, y - 42 + i * 14); g.lineTo(x + 46, y - 42 + i * 14); g.stroke(); }
+  g.fillStyle = '#2f6f9e'; g.beginPath(); g.ellipse(x, y - 56, 44, 10, 0, 0, 2 * PI); g.fill();
+  g.strokeStyle = '#6b4a2e'; g.lineWidth = 8; g.beginPath(); g.moveTo(x - 40, y - 56); g.lineTo(x - 40, y - 130); g.moveTo(x + 40, y - 56); g.lineTo(x + 40, y - 130); g.stroke();
+  g.fillStyle = '#a5532f'; g.beginPath(); g.moveTo(x - 62, y - 126); g.lineTo(x, y - 168); g.lineTo(x + 62, y - 126); g.closePath(); g.fill();
+}
+
+/* ---------- scenes ---------- */
+const ROWS = [ // staircase positions like on the photo
+  [0, 505, 392, 0.92], [1, 640, 372, 0.9], [2, 775, 392, 0.92],
+  [3, 480, 520, 1.06], [4, 800, 520, 1.06],
+  [5, 330, 668, 1.22], [6, 640, 678, 1.24], [7, 950, 668, 1.22],
+];
+
+function sceneIntro(t) { // 0..8
+  stairs();
+  ROWS.forEach(([id, x, y, s], i) => {
+    const k = backOut(prog(t, 0.3 + i * 0.32, 1.0 + i * 0.32));
+    if (k <= 0) return;
+    person(TEAM[id], x, y + (1 - k) * 420, { s, t, arms: id === 6 ? 'crossed' : 'down', mouth: t > 5.2 ? 'smile' : 'serious' });
+  });
+  const k = backOut(prog(t, 3.2, 4.0));
+  if (k > 0) {
+    g.save(); g.translate(W / 2, 110 - (1 - k) * 260); g.rotate(Math.sin(t * 1.5) * 0.012);
+    g.fillStyle = 'rgba(255,255,255,.93)'; rr(-430, -78, 860, 156, 30); g.fill(); g.strokeStyle = '#e04b4b'; g.lineWidth = 6; g.stroke();
+    text('ОТРЯД ЭПИДЕМИОЛОГОВ', 0, -22, 50, '#d63a3a');
+    text('мультфильм о тех, кто останавливает эпидемии', 0, 38, 27, '#33415c', { weight: 'normal' });
+    g.restore();
+  }
+  caption('Жила-была дружная команда врачей-эпидемиологов…', capA(t, 4.6, 8));
+}
+
+function sceneAlarm(t) { // 0..10
+  // city map
+  g.fillStyle = '#e9efe3'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#cfe6b8'; rr(70, 380, 260, 180, 30); g.fill(); rr(860, 90, 220, 150, 30); g.fill();
+  g.strokeStyle = '#9fd0ee'; g.lineWidth = 46; g.lineCap = 'round'; g.beginPath(); g.moveTo(-20, 210); g.bezierCurveTo(300, 120, 520, 420, 820, 360); g.bezierCurveTo(1000, 320, 1100, 480, 1320, 430); g.stroke();
+  g.fillStyle = '#d8d3c8';
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) {
+    const x = 60 + i * 134, y = 50 + j * 130; if (rnd(i * 7 + j) < 0.2) continue;
+    g.fillStyle = ['#d9d4ca', '#cfc9bd', '#e0d6c4'][(i + j) % 3]; rr(x, y, 96, 88, 10); g.fill();
+  }
+  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 16;
+  for (let i = 0; i < 10; i++) { g.beginPath(); g.moveTo(40 + i * 134, 0); g.lineTo(40 + i * 134, H); g.stroke(); }
+  for (let j = 0; j < 6; j++) { g.beginPath(); g.moveTo(0, 28 + j * 130); g.lineTo(W, 28 + j * 130); g.stroke(); }
+  // infection dots
+  const n = Math.floor(Math.pow(prog(t, 0.6, 8.5), 1.7) * 70) + (t > 0.6 ? 1 : 0);
+  for (let i = 0; i < n; i++) {
+    const a = rnd(i) * 2 * PI, d = Math.sqrt(rnd(i + 50)) * (60 + i * 5.2);
+    const x = 560 + Math.cos(a) * d * 1.5, y = 330 + Math.sin(a) * d * 0.85;
+    const pul = (t * 1.2 + rnd(i + 9)) % 1;
+    g.strokeStyle = `rgba(230,50,50,${0.6 * (1 - pul)})`; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 8 + pul * 26, 0, 2 * PI); g.stroke();
+    g.fillStyle = '#e03535'; g.beginPath(); g.arc(x, y, 8, 0, 2 * PI); g.fill();
+  }
+  // red flash
+  if (t > 1.2) { g.fillStyle = `rgba(255,0,0,${0.10 + 0.10 * Math.sin(t * 8)})`; g.fillRect(0, 0, W, H); }
+  // banner
+  const k = backOut(prog(t, 1.2, 1.9));
+  if (k > 0) {
+    g.save(); g.translate(W / 2, 88); g.scale(k * (1 + 0.04 * Math.sin(t * 10)), k);
+    g.fillStyle = '#d92b2b'; rr(-250, -52, 500, 104, 22); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 6; g.stroke();
+    text('⚠ ТРЕВОГА! ⚠', 0, 4, 60, '#fff');
+    g.restore();
+  }
+  // counter
+  g.fillStyle = 'rgba(20,30,50,.85)'; rr(40, 150, 300, 84, 18); g.fill();
+  text('Заболевших:', 60, 176, 24, '#ffd0d0', { align: 'left', weight: 'normal' });
+  text(String(Math.floor(Math.pow(prog(t, 0.6, 8.5), 2) * 347)), 60, 210, 36, '#ff6b6b', { align: 'left' });
+  // virus laughing
+  const vk = backOut(prog(t, 3.5, 4.3));
+  if (vk > 0) virus(1090, 230 + Math.sin(t * 3) * 10, 70 * vk, t, 'evil');
+  // team reacts
+  const pk = backOut(prog(t, 4.6, 5.4));
+  if (pk > 0) {
+    person(TEAM[6], 150, 740 + (1 - pk) * 300, { s: 1.5, t, arms: 'point', mouth: 'o' });
+    person(TEAM[1], 330, 750 + (1 - pk) * 300, { s: 1.4, t, arms: 'think', mouth: 'o' });
+    person(TEAM[7], 1130, 750 + (1 - pk) * 300, { s: 1.4, t, arms: 'down', mouth: 'o', look: -1 });
+  }
+  caption(t < 5 ? 'Но однажды в городе вспыхнула неизвестная инфекция!' : '«Команда, на выезд! Ищем источник!»', Math.max(capA(t, 0.8, 5), capA(t, 5.1, 10)));
+}
+
+function sceneField(t) { // 0..12
+  sky();
+  cloud(140 + t * 8, 90, 1); cloud(760 + t * 5, 130, 0.8); cloud(1080 + t * 6, 70, 0.6);
+  g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(1150, 100, 52, 0, 2 * PI); g.fill();
+  house(40, 520, 250, 230, '#f4b393', '#b5523b'); house(330, 520, 200, 170, '#a8d5e2', '#4c7a94'); house(1010, 520, 240, 210, '#f2dc9b', '#a56b3a');
+  g.fillStyle = '#86c66a'; g.fillRect(0, 520, W, 200); g.fillStyle = '#d9c9a3'; g.fillRect(0, 590, W, 80);
+  well(800, 560);
+  // hidden viruses
+  const reveal = prog(t, 6.2, 7.2);
+  virus(800, 470 - reveal * 40 + Math.sin(t * 4) * 4, 22 + reveal * 16, t, 'evil', '#b25fd0');
+  virus(590, 300 + Math.sin(t * 3) * 6, 20, t, 'evil'); virus(960, 250 + Math.sin(t * 2.4) * 8, 16, t, 'evil');
+  // team walks in
+  const xs = [330, 470, 610, 1010];
+  const ids = [5, 0, 3, 2], items = ['clipboard', 'tube', 'magnifier', null];
+  ids.forEach((id, i) => {
+    const k = ease(prog(t, 0.2 + i * 0.25, 3.4 + i * 0.25));
+    const from = i === 3 ? W + 200 : -200 - i * 120;
+    const x = lerp(from, xs[i], k), walking = k < 1;
+    const found = t > 7;
+    person(TEAM[id], x, 668, {
+      s: 1.25, t, walk: walking,
+      arms: found ? (i === 2 ? 'point' : 'up') : (items[i] ? 'hold' : (i === 3 ? 'think' : 'down')),
+      item: items[i], mouth: found ? 'big' : 'smile', look: i === 3 ? -1 : 1,
+    });
+  });
+  // question marks -> exclamation
+  if (t > 3.6 && t < 6.6) for (let i = 0; i < 3; i++) { const k = (t * 0.6 + i * 0.33) % 1; g.globalAlpha = 1 - k; text('?', 380 + i * 140, 400 - k * 70, 54, '#33415c', { stroke: '#fff' }); g.globalAlpha = 1; }
+  // big magnifier sweep
+  if (t > 4 && t < 9.5) {
+    const k = ease(prog(t, 4, 6.4)), out = 1 - prog(t, 9, 9.5);
+    const mx = lerp(300, 800, k), my = lerp(330, 440, k) + Math.sin(t * 3) * 6;
+    g.save(); g.globalAlpha = out;
+    g.strokeStyle = '#6b4a2e'; g.lineWidth = 18; g.lineCap = 'round'; g.beginPath(); g.moveTo(mx + 62, my + 62); g.lineTo(mx + 130, my + 130); g.stroke();
+    g.fillStyle = 'rgba(200,235,255,.35)'; g.strokeStyle = '#3d4a5c'; g.lineWidth = 10; g.beginPath(); g.arc(mx, my, 88, 0, 2 * PI); g.fill(); g.stroke();
+    g.restore();
+    if (t > 6.6) {
+      const kk = backOut(prog(t, 6.6, 7.2));
+      g.save(); g.globalAlpha = out; g.translate(800, 250); g.scale(kk, kk);
+      g.fillStyle = '#fff'; rr(-210, -44, 420, 88, 20); g.fill(); g.strokeStyle = '#b25fd0'; g.lineWidth = 5; g.stroke();
+      text('Источник — колодец!', 0, 2, 30, '#7a2f99'); g.restore();
+    }
+  }
+  caption(t < 6.4 ? 'Опросили жителей, взяли пробы, осмотрели каждый двор…' : 'Нашли! Заражена вода в старом колодце!', Math.max(capA(t, 0.6, 6.3), capA(t, 6.5, 12)));
+}
+
+function sceneLab(t) { // 0..10
+  g.fillStyle = '#dfeaf2'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#c9d8e4'; g.fillRect(0, 560, W, 160);
+  // board
+  g.fillStyle = '#fff'; rr(110, 60, 620, 380, 14); g.fill(); g.strokeStyle = '#8795a8'; g.lineWidth = 8; g.stroke();
+  text('Эпидемическая кривая', 420, 98, 28, '#33415c');
+  g.strokeStyle = '#33415c'; g.lineWidth = 4; g.beginPath(); g.moveTo(170, 130); g.lineTo(170, 400); g.lineTo(690, 400); g.stroke();
+  const bars = [0.08, 0.15, 0.28, 0.46, 0.7, 0.92, 1, 0.82, 0.55, 0.32, 0.16, 0.07];
+  bars.forEach((b, i) => {
+    const k = ease(prog(t, 0.6 + i * 0.42, 1.2 + i * 0.42)); if (k <= 0) return;
+    g.fillStyle = i < 7 ? '#e85d5d' : '#5fc27a'; g.fillRect(186 + i * 41, 400 - b * 240 * k, 32, b * 240 * k);
+  });
+  if (t > 4.2) { const k = prog(t, 4.2, 5); g.globalAlpha = k; g.strokeStyle = '#2b7de0'; g.lineWidth = 4; g.setLineDash([10, 8]); g.beginPath(); g.moveTo(186 + 7 * 41 - 5, 130); g.lineTo(186 + 7 * 41 - 5, 400); g.stroke(); g.setLineDash([]); text('меры приняты', 186 + 7 * 41 + 96, 150, 22, '#2b7de0'); g.globalAlpha = 1; }
+  // microscope view
+  g.save(); g.beginPath(); g.arc(990, 215, 150, 0, 2 * PI); g.fillStyle = '#10243a'; g.fill(); g.clip();
+  for (let i = 0; i < 7; i++) virus(990 + Math.cos(t * 0.7 + i * 2.1) * (50 + i * 11), 215 + Math.sin(t * 0.9 + i * 1.7) * (40 + i * 9), 22 + (i % 3) * 8, t, 'evil', i % 2 ? '#b25fd0' : '#63c24f');
+  g.restore(); g.strokeStyle = '#3d4a5c'; g.lineWidth = 16; g.beginPath(); g.arc(990, 215, 150, 0, 2 * PI); g.stroke();
+  text('под микроскопом', 990, 400, 24, '#33415c');
+  // table
+  g.fillStyle = '#9fb3c6'; rr(60, 600, W - 120, 26, 8); g.fill();
+  // team
+  person(TEAM[1], 300, 706, { s: 1.3, t, arms: t > 5 ? 'point' : 'think', mouth: t > 5 ? 'big' : 'serious' });
+  person(TEAM[7], 520, 706, { s: 1.3, t, arms: 'hold', item: 'clipboard', mouth: 'smile', look: -1 });
+  person(TEAM[4], 800, 706, { s: 1.3, t, arms: 'hold', item: 'tube', mouth: 'smile', look: 1 });
+  person(TEAM[6], 1040, 706, { s: 1.3, t, arms: 'crossed', mouth: t > 5 ? 'smile' : 'serious', look: -1 });
+  // lightbulb
+  if (t > 5) {
+    const k = backOut(prog(t, 5, 5.6)); g.save(); g.translate(300, 386); g.scale(k, k);
+    g.fillStyle = `rgba(255,220,80,${0.35 + 0.2 * Math.sin(t * 8)})`; g.beginPath(); g.arc(0, 0, 46, 0, 2 * PI); g.fill();
+    g.fillStyle = '#ffd84a'; g.beginPath(); g.arc(0, -4, 24, 0, 2 * PI); g.fill(); g.fillStyle = '#8795a8'; rr(-10, 16, 20, 14, 3); g.fill(); g.restore();
+  }
+  caption(t < 5 ? 'В лаборатории изучили возбудителя и построили кривую' : 'План готов: колодец закрыть, всех защитить!', Math.max(capA(t, 0.5, 4.9), capA(t, 5.1, 10)));
+}
+
+function sceneFight(t) { // 0..12
+  sky('#7ec8ff', '#eafaff');
+  g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(160, 100, 50, 0, 2 * PI); g.fill();
+  cloud(420 + t * 7, 90, 0.9); cloud(900 + t * 5, 150, 0.7);
+  house(990, 520, 250, 220, '#f4b393', '#b5523b'); house(40, 520, 220, 180, '#a8d5e2', '#4c7a94');
+  g.fillStyle = '#86c66a'; g.fillRect(0, 520, W, 200); g.fillStyle = '#d9c9a3'; g.fillRect(0, 590, W, 80);
+  // closed well
+  well(840, 560);
+  const ck = backOut(prog(t, 0.8, 1.5));
+  if (ck > 0) { g.save(); g.translate(840, 470); g.scale(ck, ck); g.rotate(-0.08); g.fillStyle = '#ffd84a'; rr(-100, -26, 200, 52, 8); g.fill(); g.strokeStyle = '#222'; g.lineWidth = 4; g.stroke(); text('ЗАКРЫТО', 0, 2, 30, '#222'); g.restore(); }
+  // viruses flee
+  for (let i = 0; i < 9; i++) {
+    const start = 2 + i * 0.75, k = prog(t, start, start + 2.6);
+    const bx = 640 + rnd(i) * 380, by = 190 + rnd(i + 3) * 190;
+    if (k >= 1) { // poof
+      const pk = prog(t, start + 2.6, start + 3.1); if (pk < 1) { g.globalAlpha = 1 - pk; text('пуф!', bx + 260, by - 60 - pk * 30, 30, '#7a2f99', { stroke: '#fff', sw: 6 }); g.globalAlpha = 1; }
+      continue;
+    }
+    const x = bx + k * k * 260 + Math.sin(t * 14 + i) * 5 * (t > start ? 1 : 0), y = by - k * 60 + Math.sin(t * 3 + i) * 8;
+    virus(x, y, (26 + (i % 3) * 8) * (1 - k * k), t, t > start - 0.5 ? 'scared' : 'evil', i % 2 ? '#b25fd0' : '#63c24f');
+  }
+  // shield ring
+  if (t > 2) { const k = prog(t, 2, 4); g.strokeStyle = `rgba(60,150,255,${0.35 + 0.15 * Math.sin(t * 5)})`; g.lineWidth = 10; g.beginPath(); g.arc(340, 560, 80 + k * 330, -PI * 0.55, PI * 0.1); g.stroke(); }
+  // heroes
+  const hx = [130, 285, 440, 595], ids = [0, 3, 5, 2], items = ['syringe', 'soap', 'syringe', 'soap'];
+  ids.forEach((id, i) => {
+    const k = backOut(prog(t, 0.2 + i * 0.2, 1 + i * 0.2));
+    const hop = Math.max(0, Math.sin(t * 5 + i * 1.4)) * 22;
+    person(TEAM[id], hx[i] - (1 - k) * 600, 672, { s: 1.25, t, arms: 'hold', item: items[i], mouth: 'big', look: 1, jump: t > 2 ? hop : 0 });
+  });
+  // labels
+  const lab = [['ВАКЦИНАЦИЯ', '#2b7de0', 2.4], ['МЫТЬЁ РУК', '#e0569b', 4.2], ['КАРАНТИН', '#e08a2b', 6], ['ДЕЗИНФЕКЦИЯ', '#2ba36b', 7.8]];
+  lab.forEach(([s, c, st], i) => {
+    const k = backOut(prog(t, st, st + 0.5)); if (k <= 0) return;
+    g.save(); g.translate(190 + i * 205, 110 + (i % 2) * 74); g.scale(k, k); g.rotate((i % 2 ? 1 : -1) * 0.05);
+    g.fillStyle = c; rr(-98, -28, 196, 56, 16); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); text(s, 0, 2, 24, '#fff'); g.restore();
+  });
+  caption(t < 6 ? 'Колодец закрыли, начали вакцинацию и дезинфекцию' : 'Вирусам пришлось несладко — заболевших всё меньше!', Math.max(capA(t, 0.5, 5.9), capA(t, 6.1, 12)));
+}
+
+function sceneFinal(t) { // 0..8
+  stairs();
+  ROWS.forEach(([id, x, y, s], i) => {
+    const hop = Math.max(0, Math.sin(t * 5.5 + i * 0.9)) * 26;
+    person(TEAM[id], x, y, { s, t, arms: id === 6 && t < 1.2 ? 'crossed' : (i % 2 ? 'wave' : 'up'), mouth: 'big', jump: t > 0.6 ? hop : 0 });
+  });
+  // confetti
+  for (let i = 0; i < 90; i++) {
+    const sp = 90 + rnd(i) * 120, x = rnd(i + 200) * W + Math.sin(t * 2 + i) * 30, y = ((t * sp + rnd(i + 400) * H * 1.2) % (H + 60)) - 30;
+    g.save(); g.translate(x, y); g.rotate(t * 3 + i); g.fillStyle = ['#ff5c7a', '#ffd84a', '#5fc27a', '#4aa8ff', '#b25fd0'][i % 5]; g.fillRect(-6, -3, 12, 6); g.restore();
+  }
+  const k = backOut(prog(t, 0.4, 1.1));
+  g.save(); g.translate(W / 2, 100); g.scale(k, k);
+  g.fillStyle = 'rgba(255,255,255,.94)'; rr(-400, -62, 800, 124, 30); g.fill(); g.strokeStyle = '#3fae62'; g.lineWidth = 6; g.stroke();
+  text('ВСПЫШКА ОСТАНОВЛЕНА!', 0, 4, 46, '#2e9a52'); g.restore();
+  caption('Город здоров. Спасибо, эпидемиологи!', capA(t, 1.4, 6));
+  if (t > 6) {
+    const a = prog(t, 6, 6.8); g.fillStyle = `rgba(18,28,48,${a * 0.88})`; g.fillRect(0, 0, W, H);
+    g.globalAlpha = a; text('КОНЕЦ', W / 2, H / 2 - 20, 110, '#fff'); text('Мойте руки и берегите здоровье ❤', W / 2, H / 2 + 70, 32, '#ffd84a', { weight: 'normal' }); g.globalAlpha = 1;
+  }
+}
+
+/* ---------- timeline ---------- */
+const SCENES = [[0, 8, sceneIntro], [8, 18, sceneAlarm], [18, 30, sceneField], [30, 40, sceneLab], [40, 52, sceneFight], [52, 60, sceneFinal]];
+const DURATION = 60;
+function render(t) {
+  t = clamp(t, 0, DURATION - 0.001);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H);
+  for (const [a, b, fn] of SCENES) if (t >= a && t < b) {
+    g.save(); fn(t - a); g.restore();
+    const f = Math.max(1 - prog(t, a, a + 0.35), a === 52 ? 0 : prog(t, b - 0.35, b));
+    if (f > 0 && !(a === 0 && t < 0.35)) { g.fillStyle = `rgba(255,255,255,${f})`; g.fillRect(0, 0, W, H); }
+  }
+}
+window.render = render;
+if (!location.search.includes('capture')) {
+  let t0 = null;
+  const loop = ts => { if (t0 === null) t0 = ts; render(((ts - t0) / 1000) % (DURATION + 2)); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+} else render(0);
+</script>
+</body>
+</html>
