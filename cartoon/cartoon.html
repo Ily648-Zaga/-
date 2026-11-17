@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Однажды в медицинском</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}svg{display:block;width:1280px;height:720px}</style>
+<script src="build/timeline.js"></script>
+</head><body>
+<svg id="S" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+// ====== настройки ======
+const KZ_CHAR = 'quiff';           // кто из парней говорит по-казахски: 'blond' | 'glass' | 'quiff'
+const W = 1280, H = 720;
+const TLm = Object.fromEntries(TL.lines.map(l => [l.id, l]));
+const L = id => TLm[id];
+const SC = Object.fromEntries(TL.scenes.map(s => [s.name, s]));
+const RU_GUYS = ['blond', 'glass', 'quiff'].filter(x => x !== KZ_CHAR);
+const SPK = { star:'star', ginger:'ginger', brown:'brown', cat:'cat', wavy:'wavy', prof:'prof', hyg:'hyg',
+  kz: KZ_CHAR, blond: RU_GUYS[0], glass: RU_GUYS[1] };
+const KZ = SPK.kz, BL = SPK.blond, GL = SPK.glass;
+const STUD = ['blond','glass','quiff','ginger','brown','star','cat','wavy'];
+
+const CH = {
+  blond: {skin:'#f7d0b4',hair:'#e6b85c',style:'short',male:1,under:'#f1e9d2',legs:'#3b4252',eye:'#5b8fd0'},
+  glass: {skin:'#f3c9a8',hair:'#3a2a22',style:'short',male:1,glasses:'rect',stubble:1,under:'#2c3e63',legs:'#2b2f3a',eye:'#6b4a2f'},
+  quiff: {skin:'#efc49c',hair:'#1d1614',style:'quiff',male:1,under:'#e4e6ee',legs:'#2b2f3a',eye:'#3a2618'},
+  ginger:{skin:'#f9d6c0',hair:'#cf9052',style:'long',under:'#5a3a2a',legs:'#3a2a2a',eye:'#6c8f5a'},
+  brown: {skin:'#f6cfb3',hair:'#8d5c38',style:'long',under:'#fafafa',legs:'#23232b',eye:'#5b8fd0'},
+  star:  {skin:'#f0c4a0',hair:'#17110f',style:'long',under:'#26262c',legs:'#6f95c4',eye:'#6a4526'},
+  cat:   {skin:'#f7d1b9',hair:'#8a3324',style:'long',glasses:'cat',under:'#1c1c1c',legs:'#6f95c4',eye:'#4f8a6a'},
+  wavy:  {skin:'#f8d4bd',hair:'#7b4a2b',style:'wavy',glasses:'round',under:'#26304f',legs:'#23232b',eye:'#7a5a3a'},
+  prof:  {skin:'#eec3a0',hair:'#c3c6cc',style:'short',male:1,mustache:1,under:'#5c7040',legs:'#3d4a2c',eye:'#555'},
+  hyg:   {skin:'#f6d0b8',hair:'#b0503c',style:'bun',glasses:'cat',under:'#7a3b6a',legs:'#3a2a3a',eye:'#4a8f66'},
+};
+const OL = '#4a3b47';
+
+// ====== утилиты ======
+const clamp = (v,a=0,b=1) => Math.max(a, Math.min(b, v));
+const ease = p => { p = clamp(p); return p*p*(3-2*p); };
+const lerp = (a,b,p) => a + (b-a)*p;
+const back = p => { p = clamp(p); const c=1.70158; return 1 + (c+1)*Math.pow(p-1,3) + c*Math.pow(p-1,2); };
+function rnd(seed){ let x = Math.sin(seed*127.1+311.7)*43758.5453; return x - Math.floor(x); }
+const hash = s => { let h=0; for (const ch of s) h = (h*31 + ch.charCodeAt(0))%9973; return h; };
+function txt(x,y,s,size,o={}){
+  return `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${o.anchor||'middle'}" font-family="${o.font||'DejaVu Sans'}" font-weight="${o.w||'bold'}" font-style="${o.it?'italic':'normal'}" fill="${o.fill||'#fff'}" ${o.stroke?`stroke="${o.stroke}" stroke-width="${o.sw||6}" paint-order="stroke" stroke-linejoin="round"`:''} opacity="${o.op==null?1:o.op}" ${o.tr?`transform="${o.tr}"`:''}>${s}</text>`;
+}
+function curLine(t){ return TL.lines.find(l => t >= l.start && t < l.end); }
+function talkOf(id, t){
+  const l = curLine(t); if (!l) return 0;
+  const who = l.sp === 'all' ? STUD.filter(s => s !== KZ) : [SPK[l.sp]];
+  if (!who.includes(id)) return 0;
+  const f = (t - l.start) * TL.fps, i = Math.floor(f);
+  return lerp(l.env[i]||0, l.env[i+1]||0, f-i);
+}
+function blinkOf(id, t){ const ph = hash(id)*0.37; return ((t+ph) % (3.1 + (hash(id)%7)*0.25)) < 0.13 ? 1 : 0; }
+
+// ====== персонаж ======
+function hairBack(c){
+  const h = c.hair;
+  if (c.style==='long') return `<path d="M-64,-385 Q-72,-442 0,-440 Q72,-442 64,-385 L82,-205 Q42,-188 0,-192 Q-42,-188 -82,-205 Z" fill="${h}" stroke="${OL}" stroke-width="2.5"/>`;
+  if (c.style==='wavy') return `<path d="M-66,-385 Q-76,-444 0,-442 Q76,-444 66,-385 Q96,-340 82,-300 Q100,-262 86,-225 Q98,-195 80,-170 Q40,-160 0,-166 Q-40,-160 -80,-170 Q-98,-195 -86,-225 Q-100,-262 -82,-300 Q-96,-340 -66,-385 Z" fill="${h}" stroke="${OL}" stroke-width="2.5"/>`;
+  if (c.style==='bun') return `<circle cx="0" cy="-436" r="30" fill="${h}" stroke="${OL}" stroke-width="2.5"/><path d="M-62,-370 Q-70,-436 0,-434 Q70,-436 62,-370 L60,-330 L-60,-330 Z" fill="${h}"/>`;
+  return '';
+}
+function hairStrands(c){
+  const h = c.hair;
+  if (c.style==='long') return `<path d="M-54,-372 Q-76,-300 -70,-212 L-44,-214 Q-52,-300 -40,-372 Z" fill="${h}" stroke="${OL}" stroke-width="2"/><path d="M54,-372 Q76,-300 70,-212 L44,-214 Q52,-300 40,-372 Z" fill="${h}" stroke="${OL}" stroke-width="2"/>`;
+  if (c.style==='wavy') return `<path d="M-54,-372 Q-84,-330 -66,-292 Q-88,-250 -68,-214 Q-80,-190 -62,-176 L-44,-190 Q-56,-214 -44,-250 Q-58,-292 -44,-330 Q-46,-356 -40,-372 Z" fill="${h}" stroke="${OL}" stroke-width="2"/><path d="M54,-372 Q84,-330 66,-292 Q88,-250 68,-214 Q80,-190 62,-176 L44,-190 Q56,-214 44,-250 Q58,-292 44,-330 Q46,-356 40,-372 Z" fill="${h}" stroke="${OL}" stroke-width="2"/>`;
+  return '';
+}
+function hairFront(c){
+  const h = c.hair, hl = 'rgba(255,255,255,.18)';
+  if (c.style==='short') return `<path d="M-60,-372 Q-70,-436 0,-434 Q70,-436 60,-372 Q54,-398 22,-404 Q-28,-408 -60,-372 Z" fill="${h}" stroke="${OL}" stroke-width="2.5"/><path d="M-30,-424 Q0,-432 30,-422" stroke="${hl}" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+  if (c.style==='quiff') return `<path d="M-60,-370 Q-72,-430 -30,-446 Q10,-470 48,-448 Q72,-430 60,-370 Q56,-398 28,-402 Q-24,-410 -60,-370 Z" fill="${h}" stroke="${OL}" stroke-width="2.5"/><path d="M-22,-446 Q10,-460 40,-442" stroke="${hl}" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+  // девушки: прямой пробор
+  return `<path d="M-61,-356 Q-74,-438 0,-436 Q74,-438 61,-356 Q54,-398 0,-420 Q-54,-398 -61,-356 Z" fill="${h}" stroke="${OL}" stroke-width="2.5"/><path d="M-36,-420 Q-14,-430 -4,-430" stroke="${hl}" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+}
+function armPath(sx, pose, side, t){
+  // side: -1 левая (на экране слева), 1 правая
+  let e, h;
+  if (pose==='crossed'){ e=[side*74,-212]; h=[-side*30,-205]; }
+  else if (pose==='up'){ e=[side*96,-322]; h=[side*92,-410]; }
+  else if (pose==='point'){ e=[side*100,-262]; h=[side*150,-300]; }
+  else if (pose==='wave'){ const a=Math.sin(t*9)*14; e=[side*100,-320]; h=[side*(112+a),-408]; }
+  else if (pose==='cheek'){ e=[side*84,-232]; h=[side*46,-318]; }
+  else if (pose==='tied'){ e=[side*66,-215]; h=[side*58,-150]; }
+  else { e=[side*76,-212]; h=[side*74,-148]; }
+  return {d:`M${sx},-278 L${e[0]},${e[1]} L${h[0]},${h[1]}`, h};
+}
+function char(id, x, y, s, o={}){
+  const c = CH[id], f = !c.male, t = o.t||0;
+  const talk = o.talk||0, lid = clamp(Math.max(o.lid||0, o.blink||0)), look = o.look||0, lookY = o.lookY||0;
+  let g = `<g transform="translate(${x},${y}) rotate(${o.rot||0}) scale(${s})">`;
+  g += `<ellipse cx="0" cy="2" rx="80" ry="12" fill="rgba(0,0,0,.18)"/>`;
+  g += hairBack(c);
+  // ноги
+  g += `<rect x="-36" y="-125" width="30" height="118" rx="10" fill="${c.legs}" stroke="${OL}" stroke-width="2.5"/><rect x="6" y="-125" width="30" height="118" rx="10" fill="${c.legs}" stroke="${OL}" stroke-width="2.5"/>`;
+  g += `<ellipse cx="-24" cy="-6" rx="24" ry="10" fill="#33303a"/><ellipse cx="24" cy="-6" rx="24" ry="10" fill="#33303a"/>`;
+  // халат
+  const wst = f ? 54 : 64;
+  g += `<path d="M-62,-292 Q-74,-290 -74,-268 Q-${wst+4},-200 -70,-105 L70,-105 Q${wst+4},-200 74,-268 Q74,-290 62,-292 Q0,-308 -62,-292 Z" fill="#fdfdff" stroke="#b9c3d6" stroke-width="3"/>`;
+  g += `<path d="M40,-290 Q74,-290 74,-268 Q${wst+4},-200 70,-105 L44,-105 Q52,-200 40,-290Z" fill="#e3e9f5" opacity=".8"/>`;
+  g += `<path d="M-20,-300 L20,-300 L0,-232 Z" fill="${c.under}"/>`;
+  g += `<path d="M-20,-300 L0,-232 L-8,-232 L-34,-290 Z" fill="#f2f5fb" stroke="#b9c3d6" stroke-width="2"/><path d="M20,-300 L0,-232 L8,-232 L34,-290 Z" fill="#f2f5fb" stroke="#b9c3d6" stroke-width="2"/>`;
+  g += `<path d="M0,-232 L0,-105" stroke="#b9c3d6" stroke-width="2.5"/>`;
+  for (const by of [-212,-178,-144]) g += `<circle cx="8" cy="${by}" r="3.5" fill="#8c97ad"/>`;
+  g += `<rect x="-52" y="-170" width="28" height="30" rx="3" fill="none" stroke="#c5cede" stroke-width="2"/>`;
+  g += hairStrands(c);
+  // руки
+  const arms = o.arms||'down', aL = o.armL||arms, aR = o.armR||arms;
+  for (const [pose, side] of [[aL,-1],[aR,1]]){
+    const a = armPath(side*62, pose, side, t);
+    g += `<path d="${a.d}" stroke="#b9c3d6" stroke-width="34" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${a.d}" stroke="#fdfdff" stroke-width="29" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    g += `<circle cx="${a.h[0]}" cy="${a.h[1]}" r="15" fill="${c.skin}" stroke="${OL}" stroke-width="2"/>`;
+  }
+  if (o.rope){
+    let z = 'M-76,-285'; let i=0; for (let yy=-285; yy<=-110; yy+=22){ z += ` L${(i%2?-1:1)*82},${yy}`; i++; }
+    g += `<path d="${z}" stroke="#7d5a2a" stroke-width="9" fill="none" stroke-linejoin="round"/><path d="${z}" stroke="#d2a35c" stroke-width="5.5" fill="none" stroke-linejoin="round" stroke-dasharray="7 4"/>`;
+    g += `<path d="M-10,-200 q10,-16 20,0 q-10,16 -20,0" fill="none" stroke="#d2a35c" stroke-width="5"/>`;
+  }
+  // голова
+  const bob = (o.bob||0) + talk*3;
+  g += `<g transform="translate(0,${-bob}) rotate(${o.tilt||0},0,-305)">`;
+  g += `<rect x="-13" y="-322" width="26" height="34" fill="${c.skin}" stroke="${OL}" stroke-width="2"/>`;
+  g += `<ellipse cx="-58" cy="-358" rx="9" ry="13" fill="${c.skin}" stroke="${OL}" stroke-width="2"/><ellipse cx="58" cy="-358" rx="9" ry="13" fill="${c.skin}" stroke="${OL}" stroke-width="2"/>`;
+  g += `<path d="M-58,-380 Q-60,-432 0,-430 Q60,-432 58,-380 Q60,-330 34,-310 Q0,-292 -34,-310 Q-60,-330 -58,-380Z" fill="${c.skin}" stroke="${OL}" stroke-width="2.5"/>`;
+  if (c.stubble) g += `<path d="M-52,-345 Q-50,-318 -30,-308 Q0,-294 30,-308 Q50,-318 52,-345 Q30,-318 0,-318 Q-30,-318 -52,-345Z" fill="#2a1a12" opacity=".2"/>`;
+  g += `<ellipse cx="-38" cy="-338" rx="12" ry="7" fill="#ff8f9c" opacity=".38"/><ellipse cx="38" cy="-338" rx="12" ry="7" fill="#ff8f9c" opacity=".38"/>`;
+  // глаза
+  const rx = f?14.5:12.5, ry = (f?18:15) * (o.wide?1.15:1);
+  for (const sd of [-1,1]){
+    const ex = sd*23, ey = -362;
+    if (lid >= 0.95){
+      g += `<path d="M${ex-rx},${ey+2} Q${ex},${ey+10} ${ex+rx},${ey+2}" stroke="${OL}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+    } else {
+      g += `<ellipse cx="${ex}" cy="${ey}" rx="${rx}" ry="${ry}" fill="#fff" stroke="${OL}" stroke-width="2"/>`;
+      g += `<circle cx="${ex+look*4}" cy="${ey+1+lookY*4}" r="${f?10:8.5}" fill="${c.eye}"/><circle cx="${ex+look*4}" cy="${ey+1+lookY*4}" r="${f?5:4.5}" fill="#1a1215"/><circle cx="${ex+look*4+3.5}" cy="${ey-3+lookY*4}" r="3" fill="#fff"/>`;
+      if (lid > 0.02){ const hh = lid*2*ry; g += `<rect x="${ex-rx-2}" y="${ey-ry-3}" width="${rx*2+4}" height="${hh+3}" fill="${c.skin}"/><path d="M${ex-rx-1},${ey-ry+hh} L${ex+rx+1},${ey-ry+hh}" stroke="${OL}" stroke-width="3" stroke-linecap="round"/>`; }
+      else if (f) g += `<path d="M${ex-rx},${ey-ry*0.45} Q${ex},${ey-ry-5} ${ex+rx},${ey-ry*0.45}" stroke="${OL}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+      if (f) g += `<path d="M${ex+sd*rx},${ey-ry*0.45} l${sd*8},-7" stroke="${OL}" stroke-width="3" stroke-linecap="round"/>`;
+    }
+    // брови
+    const br = o.brow||'';
+    const by = -362 - ry - (br==='up'?16:9), inn = br==='serious'?8:(br==='sad'?-7:0);
+    g += `<path d="M${ex-sd*12},${by+inn} Q${ex},${by-4+inn/3} ${ex+sd*14},${by+(br==='sad'?5:1)}" stroke="${c.hair==='#c3c6cc'?'#8a8d94':c.hair}" stroke-width="${f?4:6}" fill="none" stroke-linecap="round"/>`;
+  }
+  g += `<path d="M-3,-346 Q2,-338 6,-342" stroke="#c98e77" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  // рот
+  const my = -322, lip = f ? '#c94f68' : '#9a4a45';
+  if (o.mask){ /* под маской */ }
+  else if (talk > 0.07 || o.mouth==='o'){
+    const op = o.mouth==='o' ? Math.max(talk, .85) : talk;
+    g += `<ellipse cx="0" cy="${my}" rx="${10+op*4}" ry="${2+op*11}" fill="#6a1826" stroke="${lip}" stroke-width="${f?3.5:2.5}"/>`;
+    if (op > .35) g += `<ellipse cx="0" cy="${my+op*7}" rx="${6+op*2}" ry="${op*4}" fill="#e2707e"/>`;
+  } else if (o.mouth==='flat') g += `<path d="M-11,${my} L11,${my}" stroke="${lip}" stroke-width="3.5" stroke-linecap="round"/>`;
+  else if (o.mouth==='frown') g += `<path d="M-12,${my+4} Q0,${my-6} 12,${my+4}" stroke="${lip}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+  else g += `<path d="M-13,${my-3} Q0,${my+8} 13,${my-3}" stroke="${lip}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+  if (c.mustache && !o.mask) g += `<path d="M-24,-332 Q-12,-344 0,-336 Q12,-344 24,-332 Q10,-330 0,-331 Q-10,-330 -24,-332Z" fill="#a9acb3" stroke="${OL}" stroke-width="1.5"/>`;
+  g += hairFront(c);
+  // очки
+  if (c.glasses && !o.mask){
+    const gc = c.glasses==='rect' ? '#2b2b33' : (c.glasses==='cat' ? '#c9a24a' : '#b5895a');
+    if (c.glasses==='round') g += `<circle cx="-23" cy="-362" r="21" fill="rgba(200,230,255,.18)" stroke="${gc}" stroke-width="3"/><circle cx="23" cy="-362" r="21" fill="rgba(200,230,255,.18)" stroke="${gc}" stroke-width="3"/>`;
+    else if (c.glasses==='rect') g += `<rect x="-45" y="-380" width="42" height="34" rx="12" fill="rgba(200,230,255,.18)" stroke="${gc}" stroke-width="4"/><rect x="3" y="-380" width="42" height="34" rx="12" fill="rgba(200,230,255,.18)" stroke="${gc}" stroke-width="4"/>`;
+    else g += `<path d="M-3,-366 Q-6,-382 -24,-382 Q-44,-382 -52,-392 Q-50,-346 -26,-344 Q-4,-344 -3,-366Z" fill="rgba(200,255,230,.2)" stroke="${gc}" stroke-width="3"/><path d="M3,-366 Q6,-382 24,-382 Q44,-382 52,-392 Q50,-346 26,-344 Q4,-344 3,-366Z" fill="rgba(200,255,230,.2)" stroke="${gc}" stroke-width="3"/>`;
+    g += `<path d="M-4,-366 L4,-366" stroke="${gc}" stroke-width="3"/>`;
+  }
+  if (o.mask){
+    g += `<path d="M-60,-392 Q-62,-300 0,-286 Q62,-300 60,-392 Q0,-412 -60,-392Z" fill="#6f7d63" stroke="#3d4636" stroke-width="3"/>`;
+    g += `<circle cx="-25" cy="-362" r="19" fill="#bfe3ee" stroke="#3d4636" stroke-width="4"/><circle cx="25" cy="-362" r="19" fill="#bfe3ee" stroke="#3d4636" stroke-width="4"/>`;
+    g += `<path d="M-34,-370 l8,-8 M16,-370 l8,-8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+    g += `<rect x="-18" y="-322" width="36" height="34" rx="8" fill="#4d5845" stroke="#3d4636" stroke-width="3"/><path d="M-10,-312 h20 M-10,-304 h20 M-10,-296 h20" stroke="#2c3327" stroke-width="2.5"/>`;
+  }
+  g += `</g></g>`;
+  return g;
+}
+function zzz(x, y, t, s=1){
+  let g = '';
+  for (let i=0;i<3;i++){ const p = ((t*0.5 + i/3) % 1); g += txt(x + p*46*s + Math.sin(p*7)*6, y - p*70*s, 'Z', (16 + p*26)*s, {fill:'#fff', stroke:'#4b5fa8', sw:5, op: 1-p*p, font:'DejaVu Serif', it:1}); }
+  return g;
+}
+
+// ====== фон: замок ======
+function stars(n, op){ let g=''; for (let i=0;i<n;i++){ const x=rnd(i)*W, y=rnd(i+99)*380, r=0.8+rnd(i+7)*1.8; g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#fff" opacity="${(op*(0.4+0.6*rnd(i+3))).toFixed(2)}"/>`; } return g; }
+function tower(x, base, w, h, roof, wall, lit){
+  return `<rect x="${x-w/2}" y="${base-h}" width="${w}" height="${h}" fill="${wall}"/><rect x="${x-w/2-5}" y="${base-h-8}" width="${w+10}" height="12" fill="${wall}"/><path d="M${x-w/2-8},${base-h-8} L${x},${base-h-8-w*2.1} L${x+w/2+8},${base-h-8} Z" fill="${roof}"/><path d="M${x},${base-h-8-w*2.1} v-22" stroke="#ddd" stroke-width="2"/><path d="M${x},${base-h-30-w*2.1} l16,6 l-16,6Z" fill="#e8455a"/><rect x="${x-5}" y="${base-h+22}" width="10" height="20" rx="5" fill="${lit}"/>${h>130?`<rect x="${x-5}" y="${base-h+70}" width="10" height="20" rx="5" fill="${lit}"/>`:''}`;
+}
+function castle(cx, base, s, wall, roof, lit){
+  let g = `<g transform="translate(${cx},${base}) scale(${s}) translate(${-cx},${-base})">`;
+  g += tower(cx-190, base, 44, 150, roof, wall, lit) + tower(cx+190, base, 44, 150, roof, wall, lit);
+  g += tower(cx-120, base, 40, 215, roof, wall, lit) + tower(cx+120, base, 40, 215, roof, wall, lit);
+  g += `<rect x="${cx-170}" y="${base-110}" width="340" height="110" fill="${wall}"/>`;
+  for (let i=-170;i<170;i+=28) g += `<rect x="${cx+i}" y="${base-124}" width="16" height="16" fill="${wall}"/>`;
+  g += tower(cx-52, base, 36, 270, roof, wall, lit) + tower(cx+52, base, 36, 270, roof, wall, lit);
+  g += tower(cx, base, 62, 330, roof, wall, lit);
+  g += `<path d="M${cx-34},${base} v-52 a34,34 0 0 1 68,0 v52Z" fill="#2a1d3d"/>`;
+  g += `<circle cx="${cx}" cy="${base-150}" r="24" fill="#fff"/><path d="M${cx-6},${base-167} h12 v11 h11 v12 h-11 v11 h-12 v-11 h-11 v-12 h11Z" fill="#e8455a"/>`;
+  for (const wx of [-140,-95,95,140]) g += `<rect x="${cx+wx-6}" y="${base-78}" width="12" height="24" rx="6" fill="${lit}"/>`;
+  return g + '</g>';
+}
+function castleBg(t, mode){
+  // mode: 0 рассвет (ночь->утро), 1 закат
+  const p = mode===0 ? ease(t/8) : 0.5;
+  const top = mode===0 ? mix('#141a4d','#3c58b8',p) : '#3a2f7e';
+  const mid = mode===0 ? mix('#3a2c7a','#f08fb0',p) : '#e8709a';
+  const bot = mode===0 ? mix('#7b3f8f','#ffd28a',p) : '#ffc46b';
+  let g = `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset=".62" stop-color="${mid}"/><stop offset="1" stop-color="${bot}"/></linearGradient>
+  <linearGradient id="wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mid}"/><stop offset="1" stop-color="#1c2460"/></linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#fff6c8" stop-opacity=".9"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></radialGradient></defs>`;
+  g += `<rect width="${W}" height="${H}" fill="url(#sky)"/>` + stars(110, mode===0 ? 1-p*0.8 : 0.5);
+  g += `<circle cx="640" cy="470" r="330" fill="url(#glow)" opacity=".55"/>`;
+  g += `<path d="M0,500 Q200,430 420,480 Q640,440 860,480 Q1080,430 1280,500 V560 H0Z" fill="#2b2a66" opacity=".8"/>`;
+  g += castle(640, 520, 1, '#5b4a9a', '#2e2a78', '#ffe58a');
+  g += `<path d="M0,520 Q320,490 640,520 Q960,490 1280,520 V600 H0Z" fill="#274b3f"/>`;
+  g += `<rect y="585" width="${W}" height="135" fill="url(#wat)"/>`;
+  for (let i=0;i<9;i++){ const yy=600+i*14, ww=120+rnd(i)*240, xx=640-ww/2+Math.sin(t*1.2+i)*18; g += `<rect x="${xx}" y="${yy}" width="${ww}" height="3" rx="1.5" fill="#fff3c0" opacity="${.35-i*.03}"/>`; }
+  return g;
+}
+function mix(a,b,p){ const pa=[1,3,5].map(i=>parseInt(a.substr(i,2),16)), pb=[1,3,5].map(i=>parseInt(b.substr(i,2),16)); return '#'+pa.map((v,i)=>Math.round(lerp(v,pb[i],p)).toString(16).padStart(2,'0')).join(''); }
+function sparkle(x,y,r,op,col='#fff'){ return `<path d="M${x},${y-r} Q${x},${y} ${x+r},${y} Q${x},${y} ${x},${y+r} Q${x},${y} ${x-r},${y} Q${x},${y} ${x},${y-r}Z" fill="${col}" opacity="${op}"/>`; }
+
+// ====== камера ======
+function camAt(keys, t){
+  let k = keys[0], prev = keys[0];
+  for (let i=0;i<keys.length;i++){ if (keys[i][0] <= t){ k = keys[i]; prev = keys[Math.max(0,i-1)]; } }
+  const p = ease((t - k[0]) / 0.55);
+  let z = lerp(prev[3], k[3], p), cx = lerp(prev[1], k[1], p), cy = lerp(prev[2], k[2], p);
+  cx = clamp(cx, 640/z, W-640/z); cy = clamp(cy, 360/z, H-360/z);
+  return `translate(640,360) scale(${z.toFixed(4)}) translate(${(-cx).toFixed(2)},${(-cy).toFixed(2)})`;
+}
+function banner(text, lt){
+  if (lt > 3.2) return '';
+  const p = back(lt/0.5) - ease((lt-2.6)/0.5);
+  return `<g transform="translate(${-460+p*480},40)"><path d="M0,0 h440 l-22,29 l22,29 h-440Z" fill="#e8455a" stroke="#fff" stroke-width="3"/>${txt(30,39,text,24,{anchor:'start'})}</g>`;
+}
+
+// ====== сцены ======
+function sceneTitle(t){
+  let g = castleBg(t, 0);
+  // падающая звезда
+  const p = clamp((t-1.2)/2.6);
+  if (p>0 && p<1){ for (let i=0;i<26;i++){ const q = p - i*0.012; if (q<0) break; const x = 200+q*880, y = 330 - Math.sin(q*Math.PI)*250; g += sparkle(x, y, i===0?16:7-i*0.2, 1-i/26, '#fff6c0'); } }
+  const a = ease((t-2.4)/1.0);
+  g += `<g opacity="${a}" transform="translate(640,${150 - (1-a)*20})">` + txt(0,0,'Однажды в медицинском',74,{font:'DejaVu Serif',it:1,fill:'#fff',stroke:'#2a1d6a',sw:10}) + txt(0,52,'сказка о суровых студенческих буднях',27,{font:'DejaVu Serif',it:1,fill:'#ffe9a8',stroke:'#2a1d6a',sw:6}) + `</g>`;
+  for (let i=0;i<8;i++){ const tw = Math.sin(t*4+i*1.7)*.5+.5; g += sparkle(250+rnd(i+40)*780, 60+rnd(i+50)*190, 8+tw*8, a*tw); }
+  return g;
+}
+
+const STAIR_POS = { blond:[470,500,.82], glass:[640,480,.82], quiff:[810,500,.82], ginger:[395,610,.92], brown:[885,610,.92], cat:[250,725,1.02], star:[640,725,1.02], wavy:[1030,725,1.02] };
+function sceneStairs(t){
+  const sc = SC.stairs, lt = t - sc.start, n2 = L('n2');
+  let g = `<defs><linearGradient id="wall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cdb78f"/><stop offset="1" stop-color="#ead9b6"/></linearGradient></defs>`;
+  g += `<rect width="${W}" height="${H}" fill="url(#wall)"/>`;
+  g += `<path d="M560,0 L760,0 L720,150 L600,150Z" fill="#fff8e0" opacity=".85"/>`;
+  g += `<rect x="60" y="150" width="320" height="110" fill="#d9c59c" stroke="#b9a377" stroke-width="3"/>`;
+  for (let i=0;i<16;i++){ const y=250+i*30; g += `<rect x="0" y="${y}" width="900" height="30" fill="${i%2?'#2b2a2a':'#3d3b38'}"/><rect x="0" y="${y}" width="900" height="4" fill="#55524c"/>`; }
+  g += `<path d="M900,250 L900,720 L1280,720 L1280,0 L960,0 Z" fill="#bfa97f"/><path d="M900,250 L960,0" stroke="#a8926a" stroke-width="4"/>`;
+  const keys = [[sc.start,640,360,1],[n2.start,640,372,1.04]];
+  for (const id of ['a1','a2','a3','a5']){ const l=L(id), p=STAIR_POS[SPK[l.sp]]; keys.push([l.start-0.2, p[0], p[1]-330*p[2], 1.75]); }
+  const sleepy = t > n2.start + (n2.end-n2.start)*0.6;
+  let body = '';
+  for (const id of ['blond','glass','quiff','ginger','brown','cat','star','wavy']){
+    const p = STAIR_POS[id], tk = talkOf(id,t);
+    const o = { t, talk: tk, blink: blinkOf(id,t), brow: t<L('a1').start ? 'serious':'', mouth: t<L('a1').start?'flat':'smile',
+      bob: Math.sin(t*1.6+hash(id))*1.5, arms: id==='star'?'crossed':'down', lid: sleepy && t<L('a1').start ? .45 : 0 };
+    if (id===KZ){ o.lid = t > n2.end ? .55 : o.lid; o.tilt = t>n2.end ? 6+Math.sin(t*1.3)*3 : 0; o.mouth='flat'; }
+    if (id===BL && t>=L('a2').start && t<L('a2').end+.3) o.brow='sad';
+    if (id===GL && t>=L('a5').start){ o.armR='point'; o.look = id==='quiff'?-1:1; }
+    if (id==='star' && t>=L('a3').start && t<L('a5').end){ o.look = STAIR_POS[KZ][0] > 640 ? 1 : -1; o.lookY=-.6; o.brow='up'; }
+    body += char(id, p[0], p[1], p[2], o);
+    if (id===KZ && t>L('a3').end) body += zzz(p[0]+40*p[2], p[1]-420*p[2], t, .8);
+  }
+  g = `<g transform="${camAt(keys,t)}">` + g + body + `</g>`;
+  // штампы
+  const words = ['СЕРЬЁЗНЫЕ','КРАСИВЫЕ','НЕВЫСПАВШИЕСЯ'], fr = [0.0,0.34,0.62], d = n2.end-n2.start;
+  words.forEach((w,i)=>{ const st = n2.start + d*fr[i] + 0.25; if (t>=st && t<n2.end+0.5){ const p = back((t-st)/0.25); const fo = 1-ease((t-n2.end-.1)/.4);
+    g += txt(0,0,w,i===2?44:50,{fill:['#fff','#ffd1e0','#bcd0ff'][i],stroke:'#3a1d4a',sw:10,op:fo,tr:`translate(${[215,1070,640][i]},${[110,115,62][i]}) rotate(${[-8,7,0][i]}) scale(${(2-p).toFixed(3)})`}); } });
+  return g;
+}
+
+// --- аудитория ---
+const FRONT = ['cat', GL, KZ, BL], BACKR = ['ginger','star','brown','wavy'];
+const SEAT = {};
+FRONT.forEach((id,i)=> SEAT[id] = [612+i*163, 705, .74]);
+BACKR.forEach((id,i)=> SEAT[id] = [668+i*150, 505, .6]);
+const TEACH = [135, 705, .97];
+function sceneClass(t, kind){
+  const sc = SC[kind], lt = t - sc.start, isCat = kind==='cat';
+  const wall = isCat ? '#b9d3c2' : '#d9c9e8', wall2 = isCat ? '#9fbfab' : '#c3b0d8';
+  let g = `<rect width="${W}" height="${H}" fill="${wall}"/><rect y="560" width="${W}" height="160" fill="#b08a62"/><rect y="552" width="${W}" height="10" fill="${wall2}"/>`;
+  // окно
+  g += `<rect x="930" y="50" width="250" height="190" rx="8" fill="#bfe6ff" stroke="#fff" stroke-width="10"/><path d="M1055,50 v190 M930,145 h250" stroke="#fff" stroke-width="8"/><circle cx="1120" cy="95" r="26" fill="#fff3a8"/>`;
+  g += `<rect x="640" y="60" width="230" height="150" rx="6" fill="#fff" stroke="${wall2}" stroke-width="6"/>` + (isCat
+     ? txt(755,105,'ПЛАН',26,{fill:'#e8455a'}) + txt(755,140,'ЭВАКУАЦИИ',22,{fill:'#e8455a'}) + `<path d="M690,180 h100 l-14,-10 m14,10 l-14,10" stroke="#3aa655" stroke-width="7" fill="none"/>`
+     : txt(755,112,'МОЙТЕ РУКИ',24,{fill:'#4a78c8'}) + txt(755,150,'перед едой',20,{fill:'#4a78c8',w:'normal'}) + txt(755,186,'и после сессии',20,{fill:'#4a78c8',w:'normal'}));
+  // доска
+  g += `<rect x="225" y="60" width="370" height="250" rx="8" fill="#2f5d4a" stroke="#8b6a45" stroke-width="12"/>`;
+  const ch = (x,y,s,size,o={}) => txt(x,y,s,size,Object.assign({fill:'#f4f4ea',font:'DejaVu Serif',it:1,anchor:'middle'},o));
+  if (isCat){
+    g += ch(410,108,'Медицина катастроф',27);
+    if (t < L('p4').start){
+      [['#e8455a',300],['#f2c230',373],['#49b86a',446],['#222',519]].forEach(([c,x],i)=>{ if (lt > 0.8+i*0.5) g += `<g stroke="#f4f4ea" stroke-width="4" fill="none" stroke-linecap="round"><circle cx="${x}" cy="170" r="13"/><path d="M${x},183 v38 M${x-18},198 h36 M${x},221 l-14,26 M${x},221 l14,26"/></g><rect x="${x-13}" y="262" width="26" height="22" rx="3" fill="${c}" stroke="#f4f4ea" stroke-width="2"/>`; });
+    } else if (t < L('p8').start){
+      g += ch(410,170,'ЖГУТ',46) + ch(410,220,'время наложения:',22) + ch(410,268, t>=L('p7').start+0.6 ? '«вторник»' : '__ : __', 34, {fill:'#ffe58a'});
+    } else g += ch(410,215,'ГАЗЫ!!!',70,{fill:'#ffe58a', tr:`rotate(${Math.sin(t*30)*2},410,200)`});
+  } else {
+    g += ch(410,104,'Гигиена труда',30);
+    const items = [['• шум', L('h2').start+0.1], ['• вибрация', L('h2').start+0.7], ['• пыль', L('h2').start+1.4], ['• пары с 8:00 !!!', L('h3').start+0.5]];
+    items.forEach(([s,st],i)=>{ if (t>=st) g += ch(255,150+i*36,s,25,{anchor:'start',fill:i===3?'#ffe58a':'#f4f4ea'}); });
+    if (t>=L('h5').start) g += ch(520,170,'300',30,{fill:'#ffe58a'}) + ch(520,198,'лк',22,{fill:'#ffe58a'});
+  }
+  // события
+  const ev = {};
+  if (isCat){
+    ev.wrapS = L('p4').end + 0.15; ev.wrapE = L('p5').start - 0.1;
+    ev.rope = t >= ev.wrapS + 0.5;
+    ev.gas = t >= L('p8').end + 0.25;
+    ev.kzSleep = t >= L('p8').end + 0.8;
+  } else {
+    ev.rope = false; ev.kzSleep = t < L('h13').start - 0.35;
+  }
+  // камера
+  const keys = [[sc.start, 640,360,1]];
+  const tf = [345, 300, 1.42];
+  for (const l of TL.lines.filter(l => l.scene===kind)){
+    const id = SPK[l.sp];
+    if (id==='prof'||id==='hyg') keys.push([l.start-0.25, ...tf]);
+    else { const p = SEAT[id]; keys.push([l.start-0.2, p[0], p[1]-330*p[2], 1.85]); }
+  }
+  if (isCat){
+    keys.push([L('p1').start + 3.2, 640,360,1], [L('p4').end, SEAT[GL][0]-60, 470, 1.7], [L('p8').end+0.3, 760,400,1.25], [L('p11').start-0.9, SEAT[KZ][0], 470, 1.9]);
+  } else {
+    keys.push([L('h2').start-0.2, 640,360,1.0],[L('h3').start-0.2, 640,360,1.0],[L('h3').start+0.5, 410,200,2.0], [L('h8').end+0.1, SEAT[KZ][0]-40, 470, 1.6], [L('h12').end+0.1, SEAT[KZ][0], 470, 1.9]);
+  }
+  keys.sort((a,b)=>a[0]-b[0]);
+  // преподаватель
+  const tid = isCat ? 'prof' : 'hyg', ttalk = talkOf(tid,t);
+  const to = { t, talk: ttalk, blink: blinkOf(tid,t), armR: ttalk>0.02 ? 'point':'down', bob: Math.sin(t*1.4)*1.5, brow: isCat?'serious':'', mouth:'flat', mask: isCat && ev.gas, look: 1 };
+  if (!isCat && t>=L('h9').start && t<L('h9').end){ to.brow='up'; to.wide=1; to.armR='up'; }
+  if (!isCat && t>=L('h14').start){ to.mouth='smile'; }
+  let people = '';
+  const stud = (id) => {
+    const p = SEAT[id], tk = talkOf(id,t);
+    const o = { t, talk: tk, blink: blinkOf(id,t), bob: Math.sin(t*1.5+hash(id))*1.2, look: -0.8, mouth:'smile' };
+    if (tk > 0.02) o.look = 0;
+    if (isCat){
+      if (id===BL && t>=L('p2').start-0.3 && t<L('p2').end+0.5) o.armR='up';
+      if (id==='cat'){ if (t>=ev.wrapS && t<ev.wrapE) o.look=1; if (t>=L('p5').start && t<L('p6').start) { o.armL='up'; o.look=0; } }
+      if (id===GL && ev.rope){ o.rope=1; o.arms='tied'; o.wide=1; o.brow='up'; o.mouth = t<L('p6').start ? 'o':'flat'; o.look=0; }
+      if (ev.gas && !(id===GL&&false)) o.mask = 1;
+      if (t>=L('p8').start && t<L('p8').end+0.25){ o.wide=1; o.brow='up'; o.mouth='o'; }
+    } else {
+      if (id===BL && t>=L('h6').start && t<L('h6').end){ o.armR='up'; }
+      if (id==='brown' && t>=L('h5').start-0.2 && t<L('h5').end+0.4) o.armR='up';
+      if (t>=L('h8').end+0.4 && t<L('h9').end && id!==KZ){ o.look = SEAT[KZ][0] > p[0] ? 1 : -1; o.lookY = p[1]<600 ? .8 : 0; o.brow='up'; }
+      if (t>=L('h14').start && id!==KZ){ o.wide=1; o.brow='up'; o.mouth='o'; o.look = SEAT[KZ][0] > p[0] ? 1 : -1; }
+    }
+    if (id===KZ){
+      if (ev.kzSleep){ o.lid=1; o.tilt = 13+Math.sin(t*1.6)*2; o.mouth='flat'; o.bob = Math.sin(t*1.6)*3; }
+      else if (!isCat){ o.lid=.45; o.mouth='flat'; o.look=0; }
+      else { o.lid = .4; o.mouth='flat'; }
+    }
+    return char(id, p[0], p[1], p[2], o) + (id===KZ && ev.kzSleep ? zzz(p[0]+45, p[1]-430*p[2], t, 1) : '');
+  };
+  // задний ряд
+  for (const id of BACKR) people += stud(id);
+  people += `<rect x="580" y="398" width="640" height="34" rx="6" fill="#d9a066" stroke="#8b6a45" stroke-width="3"/><rect x="592" y="432" width="616" height="50" fill="#b9814d"/>`;
+  for (const id of FRONT) people += stud(id);
+  people += `<rect x="520" y="592" width="720" height="40" rx="6" fill="#e0aa70" stroke="#8b6a45" stroke-width="3"/><rect x="534" y="632" width="692" height="100" fill="#c08a55"/>`;
+  FRONT.forEach((id,i)=>{ const x=SEAT[id][0]; people += `<rect x="${x-32}" y="580" width="52" height="16" rx="2" fill="${['#ffd1e0','#cfe3ff','#fff3a8','#d4f5d0'][i]}" stroke="#8b6a45" stroke-width="1.5" transform="rotate(${[-6,4,-3,7][i]},${x},588)"/>`; });
+  // вихрь «наложение жгута»
+  if (isCat && t>=ev.wrapS && t<ev.wrapS+1.0){
+    const p = (t-ev.wrapS)/1.0, x = SEAT[GL][0], y = 500;
+    for (let i=0;i<9;i++){ const a = t*14 + i*0.7, r = 40 + i*7; people += `<ellipse cx="${x+Math.cos(a)*r*0.5}" cy="${y+Math.sin(a)*r*0.35 - 20}" rx="${44-i*2}" ry="${34-i*2}" fill="#fff" opacity="${(0.75*(1-Math.abs(p-0.5)*2*0.6)).toFixed(2)}"/>`; }
+    people += txt(x, y-110, 'ВЖУХ!', 44, {fill:'#ffe58a', stroke:'#7d3a1a', sw:8, tr:`rotate(${Math.sin(t*25)*6},${x},${y-110})`});
+  }
+  g += char(tid, TEACH[0], TEACH[1], TEACH[2], to) + people;
+  let out = `<g transform="${camAt(keys,t)}">` + g + `</g>`;
+  // оверлеи
+  if (isCat){
+    if (t>=L('p8').start && t<L('p8').end+0.5) out += `<rect width="${W}" height="${H}" fill="#e8455a" opacity="${(0.22*(Math.sin(t*20)*.5+.5)).toFixed(2)}"/>`;
+    const ms = L('p5').end + 0.15, me = L('p6').start - 0.15;
+    if (t>=ms && t<me){
+      const p = back((t-ms)/0.3);
+      out += `<rect width="${W}" height="${H}" fill="#000" opacity=".6"/><g transform="translate(640,360) scale(${p.toFixed(3)}) rotate(${-2}) translate(-640,-360)"><rect x="300" y="110" width="680" height="500" fill="#fff"/><rect x="320" y="130" width="640" height="360" fill="#f3efe4"/>`
+        + char(GL, 372, 318, 1.22, {rope:1, arms:'tied', rot:90, wide:1, brow:'up', mouth:'o', t})
+        + txt(640, 566, 'бдсм студенты', 60, {fill:'#111', font:'Liberation Sans, DejaVu Sans'}) + `</g>`;
+    }
+    out += banner('Пара №1 · Медицина катастроф', lt);
+  } else {
+    const ms = L('h8').end + 0.1, me = L('h9').end;
+    if (t>=ms && t<me){
+      const p = back((t-ms)/0.3), v = Math.round(lerp(38, 95, ease((t-ms-0.3)/1.3)) + (t<ms+1.6?Math.sin(t*40)*2:0));
+      const red = v>=85;
+      out += `<g transform="translate(1010,300) scale(${p.toFixed(3)})"><rect x="-120" y="-150" width="240" height="330" rx="26" fill="#3b4252" stroke="#222" stroke-width="5"/><circle cx="0" cy="-185" r="26" fill="#555" stroke="#222" stroke-width="5"/><rect x="-10" y="-162" width="20" height="16" fill="#555"/><rect x="-95" y="-120" width="190" height="110" rx="10" fill="${red?'#ffd2d2':'#cfeacb'}" stroke="#222" stroke-width="4"/>`
+        + txt(0,-52,v+'',70,{fill:red?'#d01f36':'#1e5a2b',font:'DejaVu Sans Mono'}) + txt(0,-22,'дБ',22,{fill:'#333'})
+        + `<rect x="-95" y="20" width="190" height="22" rx="6" fill="#222"/><rect x="-92" y="23" width="${(184*clamp((v-30)/70)).toFixed(0)}" height="16" rx="4" fill="${red?'#e8455a':'#49b86a'}"/>`
+        + txt(0,90,'ШУМОМЕР',22,{fill:'#cfd6e4'}) + (red && Math.sin(t*16)>0 ? txt(0,135,'ВРЕДНО!',28,{fill:'#ff6b7d'}) : '') + `</g>`;
+    }
+    if (t>=L('h14').start+0.25){
+      const p = back((t-L('h14').start-0.25)/0.3);
+      out += `<g transform="translate(1040,250) rotate(-12) scale(${(2-p).toFixed(3)})"><circle r="92" fill="none" stroke="#e8455a" stroke-width="10"/>` + txt(0,38,'5',130,{fill:'#e8455a',font:'DejaVu Serif',it:1}) + `</g>`;
+      for (let i=0;i<6;i++) out += sparkle(1040+Math.cos(i+t*2)*130, 250+Math.sin(i+t*2)*120, 12+Math.sin(t*6+i)*6, .9, '#ffe58a');
+    }
+    out += banner('Пара №2 · Гигиена труда', lt);
+  }
+  return out;
+}
+
+function sausage(x,y,s,rot=0){
+  return `<g transform="translate(${x},${y}) rotate(${rot}) scale(${s})"><rect x="-74" y="-13" width="148" height="26" rx="13" fill="#d9705f" stroke="#7d3a1a" stroke-width="3"/><path d="M-52,-24 Q0,-36 52,-24 Q64,0 52,24 Q0,36 -52,24 Q-64,0 -52,-24Z" fill="#e9b25a" stroke="#7d3a1a" stroke-width="3"/><path d="M-30,-22 Q-20,0 -32,22 M0,-27 Q10,0 -2,27 M30,-22 Q40,0 28,22" stroke="#c98a3a" stroke-width="4" fill="none"/><path d="M-36,-14 Q0,-24 36,-14" stroke="#fff" stroke-width="4" opacity=".45" fill="none" stroke-linecap="round"/></g>`;
+}
+function sceneBuffet(t){
+  const sc = SC.buffet, lt = t - sc.start;
+  let g = `<rect width="${W}" height="${H}" fill="#f6e3c4"/>`;
+  for (let i=0;i<16;i++) for (let j=0;j<3;j++) g += `<rect x="${i*80}" y="${420+j*40}" width="80" height="40" fill="${(i+j)%2?'#fff':'#bfe3ee'}" opacity=".5"/>`;
+  g += `<rect y="540" width="${W}" height="180" fill="#c9a37a"/>`;
+  g += `<rect x="420" y="40" width="440" height="110" rx="14" fill="#7b4a2b" stroke="#4a2a14" stroke-width="6"/>` + txt(640,112,'БУФЕТ',64,{fill:'#ffe58a',font:'DejaVu Serif'});
+  g += `<rect x="60" y="80" width="250" height="230" rx="8" fill="#2f3a4a" stroke="#8b6a45" stroke-width="8"/>` + txt(185,122,'МЕНЮ',26,{fill:'#fff'});
+  [['Чай','60 ₽'],['Гречка','120 ₽'],['Надежда','нет в наличии'],['Сон','нет в наличии']].forEach(([a,b],i)=>{ g += txt(78,165+i*36,a,19,{anchor:'start',fill:'#e8eef8',w:'normal'}) + txt(294,165+i*36,b,i>1?13:19,{anchor:'end',fill:i>1?'#ff9aa8':'#ffe58a',w:'normal'}); });
+  // витрина
+  g += `<rect x="380" y="430" width="520" height="300" fill="#8b5a36" stroke="#4a2a14" stroke-width="5"/><rect x="400" y="230" width="480" height="200" rx="10" fill="rgba(210,240,255,.55)" stroke="#fff" stroke-width="6"/>`;
+  const glow = .6 + Math.sin(t*3)*.2;
+  g += `<defs><radialGradient id="g2"><stop offset="0" stop-color="#fff6a8" stop-opacity="1"/><stop offset="1" stop-color="#fff6a8" stop-opacity="0"/></radialGradient></defs><circle cx="640" cy="350" r="150" fill="url(#g2)" opacity="${glow.toFixed(2)}"/>`;
+  for (let i=0;i<12;i++){ const a = i*Math.PI/6 + t*0.4; g += `<path d="M${640+Math.cos(a)*70},${350+Math.sin(a)*45} L${640+Math.cos(a)*150},${350+Math.sin(a)*100}" stroke="#fff3a8" stroke-width="5" opacity=".5" stroke-linecap="round"/>`; }
+  g += `<ellipse cx="640" cy="392" rx="120" ry="18" fill="#fff" stroke="#b9c3d6" stroke-width="3"/>` + sausage(640, 362, 1.25, -6);
+  const sh = t>=L('b1').start && t<L('b1').end+0.3 ? Math.sin(t*40)*3 : 0;
+  g += `<g transform="translate(${800+sh},300) rotate(8)"><rect x="-62" y="-30" width="124" height="60" rx="6" fill="#fff" stroke="#e8455a" stroke-width="5"/>` + txt(0,14,'180 ₽',36,{fill:'#e8455a'}) + `</g>`;
+  const P = { wavy:[200,735,1.05], [BL]:[1010,735,1.05], [KZ]:[1180,735,1.0] };
+  const keys = [[sc.start,640,350,1.5],[L('n3').start+2.2,640,360,1],[L('b1').start-0.2, 330,330,1.55],[L('b1').start+1.4, 720,320,2.2],[L('b2').start-0.2, 1010,360,1.7],[L('b3').start-0.25, 1150,370,1.9]];
+  for (const id of ['wavy', BL, KZ]){
+    const p = P[id], o = { t, talk: talkOf(id,t), blink: blinkOf(id,t), bob: Math.sin(t*1.5+hash(id))*1.5, look: id==='wavy'?1:-1 };
+    if (id==='wavy' && t>=L('b1').start-0.3){ o.wide=1; o.brow='up'; o.armL='cheek'; o.armR='cheek'; if (t<L('b1').start) o.mouth='o'; }
+    if (id===BL && t>=L('b2').start-0.2){ o.brow='sad'; o.mouth='frown'; o.armL='point'; }
+    if (id===KZ){ o.lid = t>=L('b3').start-0.3 ? 0 : .5; o.mouth='flat'; if (t>=L('b3').start-0.3){ o.wide=1; o.brow='up'; } }
+    g += char(id, p[0], p[1], p[2], o);
+  }
+  return `<g transform="${camAt(keys,t)}">` + g + `</g>` + banner('Перемена', lt);
+}
+
+function firework(x,y,t0,t,col,R=120){
+  const p = (t-t0)/1.3; if (p<0||p>1) return '';
+  let g=''; for (let i=0;i<18;i++){ const a=i*Math.PI/9, r=R*(1-Math.pow(1-p,3)); g += sparkle(x+Math.cos(a)*r, y+Math.sin(a)*r + p*p*30, 9*(1-p*.5), 1-p*p, col); }
+  return g;
+}
+function sceneFinal(t){
+  const sc = SC.final, lt = t - sc.start, n4=L('n4'), f1=L('f1'), f2=L('f2'), f3=L('f3'), n5=L('n5');
+  let g = castleBg(t, 1);
+  // сосиска-ангел
+  const ss = n4.start + (n4.end-n4.start)*0.72;
+  if (t>=ss && t<f1.start+1.5){ const p=(t-ss)/3.2; const x=1030+Math.sin(t*2)*14, y=330-p*240;
+    g += `<g opacity="${(1-ease((p-.7)/.3)).toFixed(2)}"><ellipse cx="${x}" cy="${y-46}" rx="34" ry="9" fill="none" stroke="#fff3a8" stroke-width="6"/><path d="M${x-50},${y} q-50,-40 -70,0 q30,20 70,6Z M${x+50},${y} q50,-40 70,0 q-30,20 -70,6Z" fill="#fff" stroke="#b9c3d6" stroke-width="2"/>` + sausage(x,y,.8,-10) + `</g>`; }
+  const order = ['cat','blond','ginger','glass','star','quiff','brown','wavy'];
+  const pos = {}; order.forEach((id,i)=> pos[id] = [165+i*136, 728 + (i%2?-34:0), .86]);
+  const keys = [[sc.start,640,330,1.25],[n4.start+1.5,640,360,1],[f1.start-0.2,pos.star[0],pos.star[1]-300,1.7],[f2.start-0.15,640,400,1.12],[f3.start-0.2,pos[KZ][0],pos[KZ][1]-300,1.9],[n5.start-0.2,640,360,1]];
+  let people = '';
+  for (const id of [...order.filter((_,i)=>i%2), ...order.filter((_,i)=>!(i%2))]){
+    const p = pos[id], o = { t, talk: talkOf(id,t), blink: blinkOf(id,t), bob: Math.sin(t*1.7+hash(id))*2, mouth:'smile' };
+    if (t < f1.start-0.3 || t >= n5.start) { if (id!==KZ) o[hash(id)%2?'armL':'armR'] = 'wave'; }
+    if (id==='star' && t>=f1.start-0.3 && t<f2.start){ o.arms='crossed'; o.brow='serious'; }
+    if (t>=f2.start-0.1 && t<f3.start && id!=='star' && id!==KZ){ o.wide=1; o.brow='sad'; o.mouth='o'; o.armL='cheek'; o.armR='cheek'; }
+    if (t>=f3.start && t<n5.start && id!==KZ && id!=='star'){ o.brow='sad'; o.mouth='frown'; }
+    if (id===KZ){ o.lid = t>=n5.start ? 1 : .5; o.mouth = t>=n5.start?'smile':'flat'; if (t>=n5.start) o.tilt=10; }
+    people += char(id, p[0], p[1], p[2], o);
+    if (id===KZ && t>=n5.start) people += zzz(p[0]+40, p[1]-400*p[2], t, .9);
+  }
+  let fw = '';
+  if (t>=n5.start){ const cols=['#ffe58a','#ff9ac0','#9ad8ff','#c8ffb0','#fff'];
+    for (let i=0;i<14;i++) fw += firework(120+rnd(i+11)*1040, 70+rnd(i+23)*200, n5.start+0.2+i*0.42, t, cols[i%5], 90+rnd(i)*60); }
+  let out = `<g transform="${camAt(keys,t)}">` + g + fw + people + `</g>`;
+  const es = n5.end - 0.6;
+  if (t>=es){ const p = back((t-es)/0.5);
+    out += `<g transform="translate(640,215) scale(${p.toFixed(3)})">` + txt(0,0,'Конец',130,{font:'DejaVu Serif',it:1,fill:'#fff',stroke:'#2a1d6a',sw:14}) + txt(0,58,'(продолжение — на пересдаче)',28,{font:'DejaVu Serif',it:1,fill:'#ffe9a8',stroke:'#2a1d6a',sw:6}) + `</g>`; }
+  return out;
+}
+
+// ====== субтитры и сборка кадра ======
+const NAMES = { narr:'', prof:'Преподаватель', hyg:'Преподаватель' };
+const SUBCOL = { narr:'#ffe9a8', prof:'#c8ffb0', hyg:'#f0c8ff', kz:'#9ad8ff' };
+function wrap(s, n){ const w=s.split(' '); const out=[]; let c=''; for (const x of w){ if ((c+' '+x).trim().length>n && c){ out.push(c); c=x; } else c=(c+' '+x).trim(); } if (c) out.push(c); return out; }
+function subtitle(t){
+  const l = TL.lines.find(l => t >= l.start-0.05 && t < l.end+0.25); if (!l) return '';
+  let lines = wrap(l.text, 46).map(s => ({s, col: SUBCOL[l.sp]||'#fff', it: l.sp==='narr'}));
+  if (l.sub) lines = lines.concat(wrap(l.sub, 50).map(s => ({s, col:'#fff', it:true, small:true})));
+  let g = '', y = 690 - (lines.length-1)*38;
+  for (const ln of lines){ g += txt(640, y, ln.s, ln.small?27:31, {fill:ln.col, stroke:'#15121f', sw:8, it:ln.it, font: 'DejaVu Sans'}); y += 38; }
+  return g;
+}
+const SCENE_FN = { title: sceneTitle, stairs: sceneStairs, cat: t=>sceneClass(t,'cat'), buffet: sceneBuffet, hyg: t=>sceneClass(t,'hyg'), final: sceneFinal };
+window.render = function(t){
+  t = clamp(t, 0, TL.total-0.001);
+  const sc = TL.scenes.find(s => t >= s.start && t < s.end) || TL.scenes[TL.scenes.length-1];
+  let g = SCENE_FN[sc.name](t) + subtitle(t);
+  const fi = Math.min((t - sc.start)/0.35, (sc.end - t)/0.3);
+  let fo = 1 - clamp(fi); if (sc.name==='final' && t > sc.start+1) fo = clamp((t-(TL.total-1.0))/0.9);
+  if (fo > 0.001) g += `<rect width="${W}" height="${H}" fill="${sc.name==='title'&&t<1?'#000':'#1a1440'}" opacity="${fo.toFixed(3)}"/>`;
+  document.getElementById('S').innerHTML = g;
+};
+window.TOTAL = TL.total;
+const q = new URLSearchParams(location.search);
+if (q.has('t')) render(parseFloat(q.get('t')));
+else if (q.has('play')){ const t0 = performance.now(); (function f(){ render(((performance.now()-t0)/1000) % TL.total); requestAnimationFrame(f); })(); }
+else render(0);
+</script></body></html>
