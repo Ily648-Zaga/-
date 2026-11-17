@@ -1,0 +1,122 @@
+{
+ "b1": {
+  "role": "banana",
+  "take": "b1_1.wav",
+  "heard": "Клубника! Ваш билет Гигиена труда!",
+  "match": 1.0,
+  "dur": 2.97,
+  "sim": 0.0
+ },
+ "s1": {
+  "role": "strawberry",
+  "take": "s1_1.wav",
+  "heard": "Только не гигиена труда!",
+  "match": 1.0,
+  "dur": 1.75,
+  "sim": 0.0
+ },
+ "b2": {
+  "role": "banana",
+  "take": "b2_0.wav",
+  "heard": "Назовите вредные производственные факторы.",
+  "match": 1.0,
+  "dur": 2.37,
+  "sim": 0.0
+ },
+ "s2": {
+  "role": "strawberry",
+  "take": "s2_0.wav",
+  "heard": "Шум, вибрация, пыль и перездачи?",
+  "match": 0.97,
+  "dur": 3.84,
+  "sim": 0.0
+ },
+ "b3": {
+  "role": "banana",
+  "take": "b3_0.wav",
+  "heard": "Неверно. Два.",
+  "match": 1.0,
+  "dur": 1.66,
+  "sim": 0.0
+ },
+ "k1": {
+  "role": "kiwi",
+  "take": "k1_0.wav",
+  "heard": "Не смей ставить ей два, сынок.",
+  "match": 1.0,
+  "dur": 2.01,
+  "sim": 0.0
+ },
+ "s3": {
+  "role": "strawberry",
+  "take": "s3_0.wav",
+  "heard": "Сынок!",
+  "match": 1.0,
+  "dur": 0.73,
+  "sim": 0.0
+ },
+ "b4": {
+  "role": "banana",
+  "take": "b4_1.wav",
+  "heard": "Киви, ты мой отец?",
+  "match": 1.0,
+  "dur": 1.88,
+  "sim": 0.0
+ },
+ "k2": {
+  "role": "kiwi",
+  "take": "k2_1.wav",
+  "heard": "Да, сынок, я твой отец.",
+  "match": 1.0,
+  "dur": 2.58,
+  "sim": 0.0
+ },
+ "n1": {
+  "role": "narrator",
+  "take": "n1_0.wav",
+  "heard": "преподаватель оказался внебрачным сыном ее одногруппника.",
+  "match": 1.0,
+  "dur": 3.99,
+  "sim": 0.9
+ },
+ "b5": {
+  "role": "banana",
+  "take": "b5_2.wav",
+  "heard": "Но ты же мой студент!",
+  "match": 1.0,
+  "dur": 1.39,
+  "sim": 0.0
+ },
+ "k3": {
+  "role": "kiwi",
+  "take": "k3_1.wav",
+  "heard": "Я на втором курсе уже 30 лет.",
+  "match": 0.84,
+  "dur": 2.09,
+  "sim": 0.0
+ },
+ "s4": {
+  "role": "strawberry",
+  "take": "s4_1.wav",
+  "heard": "Так, мне зачёт?",
+  "match": 1.0,
+  "dur": 1.07,
+  "sim": 0.0
+ },
+ "b6": {
+  "role": "banana",
+  "take": "b6_0.wav",
+  "heard": "Перездача в четверг.",
+  "match": 0.95,
+  "dur": 1.56,
+  "sim": 0.0
+ },
+ "n2": {
+  "role": "narrator",
+  "take": "n2_0.wav",
+  "heard": "Но кто же отец клубники? Продолжение следует.",
+  "match": 1.0,
+  "dur": 4.31,
+  "sim": 0.866
+ }
+}

@@ -1,0 +1,5 @@
+out/frames/
+out/soundtrack*.wav
+node_modules/
+voice/raw/
+*.m4a

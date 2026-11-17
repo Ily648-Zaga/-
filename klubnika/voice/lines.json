@@ -1,0 +1,28 @@
+{
+  "roles": {
+    "narrator": {"engine": "chatterbox", "note": "cloned from the author's own voice sample (passed with --ref, never stored in the repo)"},
+    "banana": {"engine": "qwen", "design": "A strict, pompous middle-aged male university professor. Dry, slightly nasal voice. He speaks sternly and precisely, with authority and irritation, like an examiner who enjoys failing students.",
+               "ref_text": "Откройте зачётки. Сегодня у нас экзамен. Списывать запрещено, телефоны убрать. Отвечаем чётко и по существу."},
+    "strawberry": {"engine": "qwen", "design": "A young female student, about nineteen years old, with a sweet, high, girlish voice. She is very nervous and anxious, slightly trembling, emotional like a soap opera heroine.",
+                   "ref_text": "Ой, я так волнуюсь! Я учила всю ночь, честное слово. Только, пожалуйста, не задавайте сложных вопросов."},
+    "kiwi": {"engine": "qwen", "design": "A man with a deep, husky, warm baritone voice. He speaks slowly and dramatically, like a telenovela hero revealing a family secret, with heavy meaningful pauses.",
+             "ref_text": "Я должен был рассказать тебе раньше. Много лет я хранил эту тайну. Но сегодня ты узнаешь всю правду."}
+  },
+  "lines": [
+    {"id": "b1", "role": "banana", "text": "Клубника! Ваш билет — гигиена труда."},
+    {"id": "s1", "role": "strawberry", "text": "Только не гигиена труда..."},
+    {"id": "b2", "role": "banana", "text": "Назовите вредные производственные факторы."},
+    {"id": "s2", "role": "strawberry", "text": "Шум. Вибрация. Пыль. И пересдачи."},
+    {"id": "b3", "role": "banana", "text": "Неверно! Два!"},
+    {"id": "k1", "role": "kiwi", "text": "Не смей ставить ей два, сынок."},
+    {"id": "s3", "role": "strawberry", "text": "Сынок?!"},
+    {"id": "b4", "role": "banana", "text": "Киви... ты мой отец?!"},
+    {"id": "k2", "role": "kiwi", "text": "Да, сынок. Я твой отец."},
+    {"id": "n1", "role": "narrator", "text": "Преподаватель оказался внебрачным сыном её одногруппника!", "stressed": "Преподава́тель оказа́лся внебра́чным сы́ном её одногру́ппника!"},
+    {"id": "b5", "role": "banana", "text": "Но ты же мой студент!"},
+    {"id": "k3", "role": "kiwi", "text": "Я на втором курсе уже тридцать лет."},
+    {"id": "s4", "role": "strawberry", "text": "Так мне зачёт?"},
+    {"id": "b6", "role": "banana", "text": "Пересдача. В четверг."},
+    {"id": "n2", "role": "narrator", "text": "Но кто же отец Клубники? Продолжение следует.", "stressed": "Но кто́ же оте́ц Клубни́ки? Продолже́ние сле́дует."}
+  ]
+}
