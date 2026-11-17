@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Soundtrack for «Фруктовый мед», 1 серия: synthesised telenovela score and effects (numpy only, no samples)
    mixed with the voice lines from out/vo/*.wav. All timing comes from cues.js (written by plan.py).
-   python3 audio.py out/soundtrack.wav"""
+   python3 audio.py out/soundtrack.wav              # with the built-in score
+   python3 audio.py out/soundtrack_voice.wav --no-music   # voices + effects only: add your own song on top"""
 import sys, wave, json, re, pathlib
 import numpy as np
 
@@ -158,62 +159,65 @@ for name, l in LN.items():
     v = VOICE[l['role']]; add(v['fx'](load_vo(name)), l['t0'], gain=v['gain'], pan=v['pan'], send=v['send'], voice=True)
 
 # ----------------------------------------------------------------- score
-T = lambda s: SHOT[s]['t0']
-add(bell(), 0.0, send=.3)
+MUSIC = '--no-music' not in sys.argv
+def mus(*a, **k):
+    """pitched/musical material: left out with --no-music so a licensed track can be laid over in the app"""
+    if MUSIC: add(*a, **k)
+mus(bell(), 0.0, send=.3)
 # 1) exam: sneaky pizzicato in A minor until the «Два!»
 beat = 60 / 108; bars = [(45, 52, (57, 60, 64)), (45, 52, (57, 60, 64)), (50, 45, (57, 62, 65)), (40, 47, (56, 59, 62, 64))]
 def pizz_bed(t0, t1, g=1.0):
     t = t0; i = 0
     while t < t1 - beat:
         root, fifth, chord = bars[(i // 4) % 4]; b = i % 4
-        if b in (0, 2): add(pizz(root if b == 0 else fifth, 1.0), t, gain=.8 * g, pan=-.2, send=.25)
+        if b in (0, 2): mus(pizz(root if b == 0 else fifth, 1.0), t, gain=.8 * g, pan=-.2, send=.25)
         else:
-            for m in chord: add(pizz(m + 12, .5), t, gain=.42 * g, pan=.25, send=.3)
+            for m in chord: mus(pizz(m + 12, .5), t, gain=.42 * g, pan=.25, send=.3)
             if b == 3:
-                for m in chord[:2]: add(pizz(m + 12, .4), t + beat / 2, gain=.32 * g, pan=.3, send=.3)
+                for m in chord[:2]: mus(pizz(m + 12, .4), t + beat / 2, gain=.32 * g, pan=.3, send=.3)
         t += beat; i += 1
 pizz_bed(0.5, MK['two'] + .1)
 for t in MK['words']: add(tick(1500 + 300 * MK['words'].index(t)), t + .05, pan=.3, send=.3)
 # 2) «Два!»
-add(hit((45, 52, 57, 60), 1.3, 1.0, long=True), MK['two'] + .14, send=.35); add(thud(1.1), MK['two'] + .14, send=.2)
+mus(hit((45, 52, 57, 60), 1.3, 1.0, long=True), MK['two'] + .14, send=.35); add(thud(1.1), MK['two'] + .14, send=.2)
 # 3) tears: the saddest violin
-c3 = SHOT['C3']; add(lead([(76, .34), (74, .3), (72, .3), (71, .5)], 1.0), c3['t0'] + .1, pan=.15, send=.5)
+c3 = SHOT['C3']; mus(lead([(76, .34), (74, .3), (72, .3), (71, .5)], 1.0), c3['t0'] + .1, pan=.15, send=.5)
 # 4) Kiwi rises: tremolo strings swell into thunder on «сынок»
 d1 = SHOT['D1']; add(creak(), MK['stand'], pan=-.2, send=.4); d = MK['son'] - d1['t0']
-sw = strings((45, 52, 57, 60, 63), d + .05, 1.3, att=d * .9, rel=.03, trem=11); add(sw, d1['t0'], send=.3)
-add(thunder(), MK['son'], send=.3); add(hit((38, 45, 50, 53), 1.4, 1.1, long=True), MK['son'], send=.35)
+sw = strings((45, 52, 57, 60, 63), d + .05, 1.3, att=d * .9, rel=.03, trem=11); mus(sw, d1['t0'], send=.3)
+add(thunder(), MK['son'], send=.3); mus(hit((38, 45, 50, 53), 1.4, 1.1, long=True), MK['son'], send=.35)
 # 5) everybody gasps: dun, dun, DUUUN
 for i, (ms, lng) in enumerate((((50, 57, 62, 65), False), ((46, 53, 58, 62), False), ((45, 52, 56, 61), True))):
-    add(hit(ms, 1.6 if lng else .6, 1.05, long=lng), MK['dun'] + i * .36 + .16, send=.35); add(whoosh(.2), MK['dun'] + i * .36)
+    mus(hit(ms, 1.6 if lng else .6, 1.05, long=lng), MK['dun'] + i * .36 + .16, send=.35); add(whoosh(.2), MK['dun'] + i * .36); add(thud(.55, .4), MK['dun'] + i * .36 + .16, send=.2)
 # 6) «Я твой отец»: the big telenovela theme, through the old photo, until the record scratch
 t0 = SHOT['D2']['t0']; t1 = SHOT['D3']['t0']; bt = 60 / 76
 prog = [((45, 52), (57, 60, 64), 76), ((41, 48), (57, 60, 65), 77), ((48, 55), (55, 60, 64), 79), ((43, 50), (55, 59, 62), 74)]
 t = t0; i = 0; mel = []
-add(chimes(1.2), t0 - .1, send=.5)
+mus(chimes(1.2), t0 - .1, send=.5)
 while t < t1 - .2:
     bass, chord, top = prog[i % 4]; d = min(2 * bt, t1 - t)
-    add(strings(bass + chord, d + .25, .8, att=.25, rel=.35), t, send=.4)
+    mus(strings(bass + chord, d + .25, .8, att=.25, rel=.35), t, send=.4)
     arp = [bass[0] + 12, chord[0], chord[1], chord[2], chord[1] + 12, chord[2], chord[1], chord[0]]
     for k, m in enumerate(arp):
-        if t + k * bt / 4 < t1 - .1: add(piano(m, 1.4, .5), t + k * bt / 4, pan=.2 if k % 2 else -.2, send=.4)
+        if t + k * bt / 4 < t1 - .1: mus(piano(m, 1.4, .5), t + k * bt / 4, pan=.2 if k % 2 else -.2, send=.4)
     mel.append((top, d)); t += 2 * bt; i += 1
-add(lead(mel, .55, vib=.014), t0, pan=.1, send=.5)
+mus(lead(mel, .55, vib=.014), t0, pan=.1, send=.5)
 fs = SHOT['F']; add(whoosh(.35, 600, 5000, 1.2), fs['t0'] - .05); add(tick(2600), fs['t0'] + .28, send=.3)
 add(thud(1.2), MK['stamp'] + .15, send=.25); add(cymbal(), MK['stamp'] + .15, send=.3)
 # 7) «…тридцать лет»: the music trips over itself
-add(scratch(), t1 - .12, send=.15)
+mus(scratch(), t1 - .12, send=.15)
 add(pop(520), MK['book'], send=.2)
 add(drum(170, .09, .5), MK['rim'], pan=-.2, send=.2); add(drum(120, .11, .5), MK['rim'] + .16, pan=.2, send=.2); add(cymbal(.9), MK['rim'] + .36, send=.3); add(drum(60, .12, .2), MK['rim'] + .36)
 # 8) hope, then «Пересдача»
 pizz_bed(SHOT['C4']['t0'] + .1, LN['b6']['t0'] - .1, .8)
-add(hit((45, 52, 57), .5, .6), LN['b6']['t0'] + .05, send=.3)
-add(trombone(), MK['womp'], pan=-.1, send=.3); add(tick(2800) * .8, SHOT['C5']['t1'] - .25, send=.5)
+mus(hit((45, 52, 57), .5, .6), LN['b6']['t0'] + .05, send=.3)
+mus(trombone(), MK['womp'], pan=-.1, send=.3); add(tick(2800) * .8, SHOT['C5']['t1'] - .25, send=.5)
 # 9) to be continued
-g = SHOT['G']; add(drum(70, .3, .1, 1.0), g['t0'] + .02); add(hit((45, 51, 57, 60, 66), 2.2, 1.2, long=True), g['t0'] + .45, send=.4); add(thud(1.2), g['t0'] + .45)
-d = DUR - g['t0'] - .9; add(strings((45, 51, 57, 60, 66), d, 1.5, att=d * .8, rel=.05, trem=10), g['t0'] + .5, send=.35)
+g = SHOT['G']; add(drum(70, .3, .1, 1.0), g['t0'] + .02); mus(hit((45, 51, 57, 60, 66), 2.2, 1.2, long=True), g['t0'] + .45, send=.4); add(thud(1.2), g['t0'] + .45)
+d = DUR - g['t0'] - .9; mus(strings((45, 51, 57, 60, 66), d, 1.5, att=d * .8, rel=.05, trem=10), g['t0'] + .5, send=.35)
 tb = g['t0'] + 1.2
-while tb < DUR - 1.2: add(drum(58, .16, .0, .5) * .9, tb); add(drum(58, .12, .0, .5) * .5, tb + .24); tb += .78
-add(hit((33, 45, 52, 57, 61, 64), 1.6, 1.2, long=True), DUR - .95, send=.4); add(cymbal(1.0), DUR - .95, send=.3)
+while tb < DUR - 1.2: mus(drum(58, .16, .0, .5) * .9, tb); mus(drum(58, .12, .0, .5) * .5, tb + .24); tb += .78
+mus(hit((33, 45, 52, 57, 61, 64), 1.6, 1.2, long=True), DUR - .95, send=.4); add(cymbal(1.0), DUR - .95, send=.3)
 for s in CUES['shots'][1:]: add(whoosh(.16, 700, 4000, .5), s['t0'] - .06)
 
 # ----------------------------------------------------------------- reverb, ducking, master
@@ -231,9 +235,9 @@ mix = np.stack([tame(L[:N]), tame(R[:N])], 1)
 fo = int(.25 * SR); mix[-fo:] *= np.linspace(1, 0, fo)[:, None]
 print('raw peak', np.abs(mix).max().round(2))
 mix = np.tanh(mix) / np.tanh(1.0); mix *= 0.8 / np.abs(mix).max()
-out = sys.argv[1] if len(sys.argv) > 1 else 'out/soundtrack.wav'
+args = [a for a in sys.argv[1:] if not a.startswith('--')]; out = args[0] if args else 'out/soundtrack.wav'
 with wave.open(out, 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype('<i2').tobytes())
 rms = lambda a, b: 20 * np.log10(np.sqrt((mix[int(a * SR):int(b * SR)] ** 2).mean()) + 1e-9)
 print(out, 'dur %.2fs' % DUR)
-for s in CUES['shots']: print('  shot %-3s %6.2f–%6.2f  rms %6.1f dBFS' % (s['id'], s['t0'], s['t1'], rms(s['t0'], s['t1'])))
+print('  ' + '  '.join('%s %.0f' % (s['id'], rms(s['t0'], s['t1'])) for s in CUES['shots']))
