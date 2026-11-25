@@ -451,6 +451,13 @@ def split_words(text):
         while (len(chunks[i]) > 1 and len(chunks[i][-1][0]) <= 2
                and chunks[i][-1][0][-1] not in ".?!,:—"):
             chunks[i + 1].insert(0, chunks[i].pop())
+    # одинокое короткое слово с точкой забирает слово из предыдущего куска
+    # («у человека её там / нет.» -> «у человека её / там нет.»)
+    for i in range(1, len(chunks)):
+        prev, ch = chunks[i - 1], chunks[i]
+        if (len(ch) == 1 and len(ch[0][0]) <= 5 and ch[0][0][-1] in ".?!"
+                and len(prev) > 2 and prev[-1][0][-1] not in ".?!,:—"):
+            ch.insert(0, prev.pop())
     return chunks
 
 
@@ -593,7 +600,7 @@ def render_video(lines, sfx, stickers, total, audio_path, out_path, frame_dirs, 
         d.rectangle((0, 0, int(W * t / total), 10), fill=(255, 225, 40, 255))
         if flash:
             img = Image.blend(img, Image.new("RGBA", (W, H), (255, 255, 255, 255)), flash)
-        if cover_path and abs(t - 1.0) < 0.5 / FPS:
+        if cover_path and abs(t - COVER_T) < 0.5 / FPS:
             make_cover(bg, ch, cover_path)
         ff.stdin.write(img.convert("RGB").tobytes())
         if i % 120 == 0:
@@ -605,20 +612,30 @@ def render_video(lines, sfx, stickers, total, audio_path, out_path, frame_dirs, 
     os.remove(tmp)
 
 
+COVER_T = 1.0      # с какого момента ролика берётся поза для обложки
+COVER_SAFE = (240, 1680)  # сетка профиля Instagram показывает обложку 3:4 — центр 1080×1440
+
+
 def make_cover(bg, ch, path):
+    """Обложка 1080×1920. Весь текст — внутри COVER_SAFE, чтобы его не обрезала сетка профиля."""
     img = bg.copy()
     if ch is not None:
-        img.alpha_composite(ch)
+        # чуть уменьшаем Костю относительно ступней, чтобы заголовок встал над головой
+        k, foot = 0.92, 1375
+        small = ch.resize((int(W * k), int(H * k)), Image.LANCZOS)
+        img.alpha_composite(small, (int(W / 2 * (1 - k)), int(foot * (1 - k))))
     d = ImageDraw.Draw(img)
     f = font(FONT_BLACK, 84)
-    outlined(d, (W // 2, 190), "ПОЧЕМУ ОН СДАЛ", f, (255, 255, 255), 12)
-    outlined(d, (W // 2, 290), "АНАТОМИЮ,", f, (255, 255, 255), 12)
-    outlined(d, (W // 2, 1480), "А ТЫ — НЕТ? 💀".replace(" 💀", ""), font(FONT_BLACK, 100), (255, 225, 40), 12)
+    outlined(d, (W // 2, 300), "ПОЧЕМУ ОН СДАЛ", f, (255, 255, 255), 12)
+    outlined(d, (W // 2, 395), "АНАТОМИЮ,", f, (255, 255, 255), 12)
+    fb = font(FONT_BLACK, 100)
+    tw = d.textlength("А ТЫ — НЕТ?", font=fb)
     em = emoji_img("💀", 110)
-    tw = d.textlength("А ТЫ — НЕТ?", font=font(FONT_BLACK, 100))
-    img.alpha_composite(em, (int(W / 2 + tw / 2 + 18), 1480 - em.height // 2))
+    x0 = W / 2 - (tw + 18 + em.width) / 2
+    outlined(d, (x0, 1478), "А ТЫ — НЕТ?", fb, (255, 225, 40), 12, anchor="lm")
+    img.alpha_composite(em, (int(x0 + tw + 18), 1478 - em.height // 2))
     s = sticker("КОСТЯ-СКЕЛЕТ · СЕРИЯ 1", None, 40, bg=(20, 20, 28), fg=(255, 255, 255))
-    img.alpha_composite(s, (W // 2 - s.width // 2, 1610))
+    img.alpha_composite(s, (W // 2 - s.width // 2, 1556))
     img.convert("RGB").save(path)
 
 
@@ -668,6 +685,14 @@ def stage_video(preview=False):
     print("done:", out)
 
 
+def stage_cover():
+    """Только обложка — без пересборки видео."""
+    dirs = [(os.path.join(BUILD, "frames"), 1), (os.path.join(BUILD, "preview_frames"), 3)]
+    ch = char_frame(dirs, int(round(COVER_T * FPS)) + 1, {})
+    make_cover(make_background(), ch, os.path.join(HERE, "cover.png"))
+    print("done:", os.path.join(HERE, "cover.png"))
+
+
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     if what in ("audio", "all"):
@@ -679,3 +704,5 @@ if __name__ == "__main__":
         stage_render()
     if what in ("video", "all"):
         stage_video()
+    if what == "cover":
+        stage_cover()
