@@ -4,9 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Форма к 31 декабря</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<meta name="description" content="Фитнес-тренер: план тренировок, таймер, калории и прогресс до 31 декабря">
+<meta name="theme-color" content="#d23a12" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#a92d0c" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Форма">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/golos-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* VOICE everyday coach: short plain words, big numbers, nothing in the way of training
    IDEA a gym interval clock plus the paper challenge calendar taped to the wall next to it
@@ -14,6 +24,10 @@
    COLOUR white / warm black ground, signal red #d23a12 dominant, rest blue #1f56c4, kettlebell-16 yellow #ffc21a accent
    TYPE Unbounded for titles and numerals + Golos Text for text (both Cyrillic, both from Russian foundries)
    LAYOUT red band with title and 3 figures; next workout left, calendar right; phone: stacked, tabs at the bottom */
+@font-face{font-family:'Unbounded';src:url(fonts/unbounded-cyrillic.woff2) format('woff2');font-weight:500 700;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Unbounded';src:url(fonts/unbounded-latin.woff2) format('woff2');font-weight:500 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Golos Text';src:url(fonts/golos-cyrillic.woff2) format('woff2');font-weight:400 700;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Golos Text';src:url(fonts/golos-latin.woff2) format('woff2');font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#141111);--ink:light-dark(#1a1413,#f3eeeb);--mut:light-dark(#6d625e,#a99d98);--soft:light-dark(#f6f1ee,#1f1a19);--line:light-dark(#e6ddd8,#352d2b);--red:light-dark(#d23a12,#ff6a45);--band:light-dark(#d23a12,#a92d0c);--blue:#1f56c4;--yel:#ffc21a;--bad:light-dark(#b3261e,#ff8a80);--f1:'Unbounded',system-ui,sans-serif;--f2:'Golos Text',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -70,6 +84,9 @@ p{margin:0 0 12px}
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .btn.danger{color:var(--bad)}
 .row{display:flex;flex-wrap:wrap;gap:8px}
+.filebtn{display:inline-flex;align-items:center;position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0;min-height:0}
+.filebtn:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 .frm{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .frm label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
 .frm.col{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
@@ -77,7 +94,7 @@ input,select,textarea{font-size:16px;min-height:44px;padding:8px 12px;border-rad
 input[type=number]{width:8.5em}
 .frm.col input,.frm.col select{width:100%}
 label.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:44px}
-label.chk input{width:22px;height:22px;min-height:0;accent-color:var(--red)}
+label.chk input{flex:none;width:22px;height:22px;min-height:0;accent-color:var(--red)}
 textarea{width:100%;min-height:90px;margin:10px 0}
 .setup{border:2px solid var(--red)}
 .rs{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:20px}
@@ -542,7 +559,7 @@ function vToday(){
  else if(todayPl)pace+=' Сегодня день тренировки.';
  else if(kind(td)==='T')pace+=' Сегодня день теста.';
  const last=S.log.slice(-3).reverse();
- return `${S.profile.set?'':setupCard()}${resumeCard()}
+ return `${installCard()}${S.profile.set?'':setupCard()}${resumeCard()}
 <div class="g2">
  <section class="card nx" aria-labelledby="nx-h">
   <div class="nxh"><h2 id="nx-h">${esc(TM[t].n)}</h2>${t===rec?'<span class="tag">по плану</span>':''}</div>
@@ -609,9 +626,11 @@ function vProf(){
  </div><div style="margin-top:10px">${chk('kb16','Есть гиря 16 кг')}${chk('short','Короткие тренировки: −1 подход, без дополнительных упражнений')}${chk('sound','Звуковые сигналы таймера')}${chk('voice','Голосовые подсказки')}</div>
  <p class="mut sm">Максимумы обновляются автоматически после каждого теста. Изменения сохраняются сразу.</p></section>
  <section class="card"><h3>Данные</h3><p id="sync">${esc(SYNC[sync])}</p>
- <div class="row"><button class="btn" data-act="copy">Скопировать резервную копию</button></div>
+ <div class="row">${TOP?'<button class="btn" data-act="dl">Сохранить файл копии</button>':''}<button class="btn ${TOP?'ghost':''}" data-act="copy">Скопировать как текст</button></div>
  <textarea id="imp" placeholder="Вставь сюда резервную копию, чтобы восстановить данные" aria-label="Резервная копия"></textarea>
- <div class="row"><button class="btn ghost" data-act="import">Восстановить из копии</button><button class="btn ghost danger" data-act="reset">Сбросить всё</button></div></section></div>`;
+ <div class="row"><button class="btn ghost" data-act="import">Восстановить из текста</button><label class="btn ghost filebtn">Восстановить из файла<input id="impf" type="file" accept=".json,application/json,text/plain"></label></div>
+ <div class="row" style="margin-top:8px"><button class="btn ghost danger" data-act="reset">Сбросить всё</button></div></section>
+ <section class="card"><h3>Приложение на телефоне</h3>${installInfo()}</section></div>`;
 }
 const VIEWS={today:vToday,plan:vPlan,progress:vProg,tips:vTips,profile:vProf};
 let RO=null;
@@ -636,7 +655,7 @@ function drawLine(s,k){
 }
 
 /* ---------- cloud ---------- */
-const SYNC={wait:'Подключаюсь к облаку…',local:'Данные хранятся только в этом браузере. Сделай резервную копию, чтобы не потерять прогресс.',cloud:'Данные сохраняются в твоём аккаунте Claude: видны только тебе и доступны с телефона и компьютера.',err:'Облако сейчас недоступно — данные сохранены в этом браузере.'};
+const SYNC={wait:'Подключаюсь к облаку…',local:'Данные хранятся на этом устройстве. Раз в неделю делай резервную копию в «Профиле».',cloud:'Данные сохраняются в твоём аккаунте Claude: видны только тебе и доступны с телефона и компьютера.',err:'Облако сейчас недоступно — данные сохранены в этом браузере.'};
 let REF=null,busy=false,again=false,sync='wait';
 function foot(){$('#foot').textContent=SYNC[sync]+' Калории — оценка по таблицам MET.';const e=$('#sync');if(e)e.textContent=SYNC[sync]}
 function setSync(s){sync=s;foot()}
@@ -791,7 +810,7 @@ function rate(v,btn){
  PL.querySelectorAll('[data-p=rpe]').forEach(b=>b.classList.toggle('on',b===btn));
  $('#rpm').textContent=v==='easy'?'Принято: в следующий раз +8% повторений.':v==='hard'?'Принято: в следующий раз −8% повторений. Восстанавливайся.':'Отлично, оставляем — уровень вырастет сам.';
 }
-function closePlayer(){clearInterval(timer);timer=null;unwake();run=null;PL.hidden=true;PL.className='player';PL.innerHTML='';document.body.classList.remove('lock');sel=null;render()}
+function closePlayer(){if(pendingReload)return location.reload();clearInterval(timer);timer=null;unwake();run=null;PL.hidden=true;PL.className='player';PL.innerHTML='';document.body.classList.remove('lock');sel=null;render()}
 PL.addEventListener('click',e=>{
  const b=e.target.closest('[data-p]');if(!b||!run)return;const a=b.dataset.p;
  if(a==='close')return closePlayer();
@@ -815,7 +834,8 @@ function ask(title,text,btns){
  const f=d.querySelector('button');f&&f.focus();
 }
 let tT=null;
-function toast(msg,act,fn){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>`+(act?`<button class="tbtn">${esc(act)}</button>`:'');t.hidden=false;const b=t.querySelector('.tbtn');if(b)b.onclick=()=>{t.hidden=true;fn&&fn()};clearTimeout(tT);tT=setTimeout(()=>{t.hidden=true},act?7000:2200)}
+function toast(msg,act,fn,sticky){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>`+(act?`<button class="tbtn">${esc(act)}</button>`:'');t.hidden=false;const b=t.querySelector('.tbtn');if(b)b.onclick=()=>{t.hidden=true;fn&&fn()};clearTimeout(tT);if(!sticky)tT=setTimeout(()=>{t.hidden=true},act?7000:2200)}
+function doImport(txt){let r;try{r=JSON.parse(txt)}catch(e){return toast('Не похоже на резервную копию')}if(!r||!Array.isArray(r.log))return toast('Не похоже на резервную копию');ask('Восстановить данные?','Текущие данные будут заменены копией: '+r.log.length+' '+pl(r.log.length,['тренировка','тренировки','тренировок'])+'.',[['Отмена','ghost'],['Восстановить','',()=>{S=norm(r);save();render();toast('Данные восстановлены')}]])}
 const acts={
  setup(){const P=S.profile,w=parseFloat($('#su-weight').value),pu=parseInt($('#su-pull').value,10),ps=parseInt($('#su-push').value,10);if(w>=35&&w<=250)P.weight=w;if(pu>=0)P.pull=pu;if(ps>=0)P.push=ps;P.kb16=$('#su-kb16').checked;P.set=true;save();render();toast('Сохранено — нагрузка пересчитана')},
  resume(){const r=loadRun();if(r)startRun(r.t,r);else render()},
@@ -824,7 +844,12 @@ const acts={
  addBody(){const d=$('#bd-d').value,w=parseFloat($('#bd-w').value),t=parseFloat($('#bd-t').value);if(!valid(d)||(!(w>0)&&!(t>0)))return toast('Введи вес или талию');const e={id:Date.now().toString(36),d};if(w>0)e.w=w;if(t>0)e.t=t;S.body.push(e);
   if(w>0&&!S.body.some(b=>b.w>0&&b.d>d))S.profile.weight=w;save();render();toast('Замер сохранён')},
  copy(){const txt=JSON.stringify(S);const ta=$('#imp');const fb=()=>{ta.value=txt;ta.focus();ta.select();toast('Копия в поле ниже — выдели и скопируй')};try{navigator.clipboard.writeText(txt).then(()=>toast('Резервная копия скопирована'),fb)}catch(e){fb()}},
- import(){let r;try{r=JSON.parse($('#imp').value)}catch(e){return toast('Не похоже на резервную копию')}if(!r||!Array.isArray(r.log))return toast('Не похоже на резервную копию');ask('Восстановить данные?','Текущие данные будут заменены копией: '+r.log.length+' тренировок.',[['Отмена','ghost'],['Восстановить','',()=>{S=norm(r);save();render();toast('Данные восстановлены')}]])},
+ import(){doImport($('#imp').value)},
+ dl(){const txt=JSON.stringify(S),name='forma-31-'+today()+'.json';
+  try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Резервная копия: Форма к 31 декабря'}).catch(()=>{});return}}catch(e){}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Файл копии сохранён')},
+ install(){if(!BIP)return;const e=BIP;BIP=null;try{e.prompt();e.userChoice.then(()=>render(),()=>render())}catch(x){render()}},
+ noinst(){try{localStorage.setItem('fit31-noinst','1')}catch(e){}render()},
  reset(){ask('Сбросить всё?','Удалятся все тренировки, тесты и замеры. Это нельзя отменить.',[['Отмена','ghost'],['Сбросить','danger',()=>{S=norm({});save();clearRun();render();toast('Данные сброшены')}]])}
 };
 document.addEventListener('click',e=>{
@@ -836,7 +861,9 @@ document.addEventListener('click',e=>{
  const a=acts[b.dataset.act];a&&a(b);
 });
 document.addEventListener('change',e=>{
- const el=e.target;if(!el.id||!el.id.startsWith('pf-'))return;const k=el.id.slice(3),P=S.profile;
+ const el=e.target;
+ if(el.id==='impf'){const f=el.files&&el.files[0];if(f)f.text().then(doImport,()=>toast('Не удалось прочитать файл'));el.value='';return}
+ if(!el.id||!el.id.startsWith('pf-'))return;const k=el.id.slice(3),P=S.profile;
  if(el.type==='checkbox')P[k]=el.checked;
  else if(el.type==='number'){const v=parseFloat(el.value);if(!Number.isFinite(v)||v<0){el.value=P[k];return}P[k]=k==='weight'?Math.min(250,Math.max(35,v)):Math.round(v)}
  else if(el.type==='date'){const v=el.value;const ok=valid(v)&&(k==='start'?v<S.profile.end:v>S.profile.start);if(!ok){el.value=P[k];return toast('Финиш должен быть позже старта')}P[k]=v}
@@ -844,6 +871,38 @@ document.addEventListener('change',e=>{
  P.set=true;save();head();toast('Сохранено');
 });
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+
+/* ---------- install, offline, updates ---------- */
+const PAGES='https://ily648-zaga.github.io/-/';
+const TOP=(()=>{try{return window.self===window.top}catch(e){return false}})();
+const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
+const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let BIP=null,pendingReload=false;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();BIP=e;if(!run)render()});
+window.addEventListener('appinstalled',()=>{BIP=null;if(!run)render();toast('Приложение установлено')});
+function installCard(){
+ if(!TOP||STANDALONE)return'';let off=false;try{off=localStorage.getItem('fit31-noinst')==='1'}catch(e){}if(off)return'';
+ if(BIP)return `<section class="card rs"><div><b>Установи приложение</b><span class="mut">Иконка на главном экране, полный экран и работа без интернета.</span></div><div class="row"><button class="btn" data-act="install">Установить</button><button class="btn ghost" data-act="noinst">Не сейчас</button></div></section>`;
+ if(IOS)return `<section class="card rs"><div><b>Установи приложение на iPhone</b><span class="mut">В Safari нажми «Поделиться» внизу экрана, затем «На экран „Домой“».</span></div><div class="row"><button class="btn ghost" data-act="noinst">Понятно</button></div></section>`;
+ return'';
+}
+function installInfo(){
+ if(STANDALONE)return'<p>Приложение установлено и работает без интернета. Обновления приходят сами: когда выйдет новая версия, внизу появится кнопка «Обновить».</p>';
+ if(!TOP)return `<p>Установить как отдельное приложение можно с сайта <b>${esc(PAGES)}</b> — открой его на телефоне.</p><p class="mut sm">Прогресс из этой версии переносится резервной копией: «Скопировать как текст» здесь → «Восстановить из текста» там.</p>`;
+ return `${BIP?'<p><button class="btn" data-act="install">Установить приложение</button></p>':''}<p><b>iPhone:</b> открой этот сайт в Safari → «Поделиться» → «На экран „Домой“».</p><p><b>Android:</b> в Chrome меню ⋮ → «Установить приложение» или «Добавить на главный экран».</p><p class="mut sm">После установки приложение открывается на весь экран и работает без интернета. Данные хранятся на телефоне — не удаляй приложение, не сделав резервную копию.</p>`;
+}
+if(TOP&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+ const hadCtl=!!navigator.serviceWorker.controller;
+ const offer=w=>toast('Вышла новая версия приложения','Обновить',()=>w.postMessage('skip'),true);
+ navigator.serviceWorker.register('./sw.js').then(reg=>{
+  if(reg.waiting&&hadCtl)offer(reg.waiting);
+  reg.addEventListener('updatefound',()=>{const n=reg.installing;if(n)n.addEventListener('statechange',()=>{if(n.state==='installed'&&navigator.serviceWorker.controller)offer(n)})});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+ }).catch(()=>{});
+ let reloading=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl||reloading)return;reloading=true;if(run&&run.steps)pendingReload=true;else location.reload()});
+}
+if(TOP)try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 
 /* ---------- boot ---------- */
 function start(data){
